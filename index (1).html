@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Project SparkL simulated student directory prototype.">
+  <title>Student Directory | Project SparkL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="Project SparkL home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-name">Spark<span>L</span></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav>
+        <a class="nav-link active" href="#/" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+          <span>Student Directory</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="side-dot"></span>
+        <span>Prototype workspace</span>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">Spark<span>L</span></span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="portal-label"><span class="portal-dot"></span> Student Portal</div>
+        <div class="topbar-divider"></div>
+        <div class="user-chip" aria-label="Student portal">SP</div>
+      </header>
+
+      <section class="page-content" id="directoryView">
+        <div class="eyebrow"><span class="eyebrow-line"></span> PROJECT SPARKL <span class="eyebrow-separator">/</span> DIRECTORY</div>
+        <div class="page-heading-row">
+          <div>
+            <h1>Student Directory</h1>
+            <p class="page-subtitle">Find and view student records across Project SparkL centres.</p>
+          </div>
+          <div class="data-tag"><span class="data-tag-dot"></span> Simulated data</div>
+        </div>
+
+        <section class="summary-card" aria-label="Student summary">
+          <div class="summary-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg>
+          </div>
+          <div class="summary-copy">
+            <span class="summary-label">TOTAL STUDENTS</span>
+            <strong id="studentCount" aria-live="polite">10</strong>
+            <span class="summary-caption" id="countCaption">Records in the directory</span>
+          </div>
+          <div class="summary-accent" aria-hidden="true"></div>
+        </section>
+
+        <section class="directory-section">
+          <div class="section-heading">
+            <div>
+              <h2>All students</h2>
+              <p>Browse the student records available in this prototype.</p>
+            </div>
+            <span class="record-label"><span class="record-dot"></span> <span id="recordLabel">10 records</span></span>
+          </div>
+
+          <div class="search-panel">
+            <div class="search-intro">
+              <div class="search-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+              </div>
+              <div>
+                <h3>Search directory</h3>
+                <p>Find a student by name or unique ID.</p>
+              </div>
+            </div>
+            <div class="search-control">
+              <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+              <input id="searchInput" type="search" placeholder="Search by student name or UID..." autocomplete="off" aria-label="Search by student name or UID">
+              <button id="clearSearch" class="clear-button" type="button" aria-label="Clear search" title="Clear search" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+              </button>
+            </div>
+            <span class="search-hint">Search updates as you type</span>
+            <div class="filter-grid" aria-label="Filter student records">
+              <label class="filter-field" for="centreFilter">Filter by centre
+                <select id="centreFilter"><option value="">All Centres</option></select>
+              </label>
+              <button id="resetFilters" class="reset-filters" type="button" aria-label="Clear centre filter">Clear centre</button>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap" id="tableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">STUDENT NAME</th>
+                    <th scope="col">UID</th>
+                    <th scope="col">CENTRE</th>
+                    <th scope="col">MOTHER TONGUE</th>
+                    <th scope="col">SCHOOL GRADE</th>
+                  </tr>
+                </thead>
+                <tbody id="studentRows"></tbody>
+              </table>
+            </div>
+            <div id="emptyState" class="empty-state" hidden>
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8.5 10.8h4.6"/></svg>
+              </div>
+              <h3>No students found</h3>
+              <p>We couldn't find a student matching your search. Try another name or UID.</p>
+              <button id="showAll" class="primary-button" type="button">Show all students</button>
+            </div>
+            <div class="table-footer">
+              <span id="footerCount">Showing 10 matching of 10 students</span>
+              <span class="simulated-note"><span class="yellow-dot"></span> Simulated student records</span>
+            </div>
+          </div>
+        </section>
+        <footer class="page-footer">Project SparkL <span>·</span> Academic prototype <span>·</span> All records are simulated</footer>
+      </section>
+
+      <section class="page-content" id="profileView" hidden aria-label="Student profile">
+        <button id="backToDirectory" class="back-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          Back to Student Directory
+        </button>
+        <div class="eyebrow"><span class="eyebrow-line"></span> PROJECT SPARKL <span class="eyebrow-separator">/</span> STUDENT PROFILE</div>
+        <div class="profile-header" id="profileHeader"></div>
+        <div class="tab-bar" id="sectionTabs" role="tablist" aria-label="Profile sections"></div>
+        <div class="year-bar" id="yearBar" hidden>
+          <span class="year-bar-label">Academic year</span>
+          <div class="year-tabs" id="yearTabs" role="group" aria-label="Select academic year"></div>
+        </div>
+        <div id="profilePanel" class="profile-panel" aria-live="polite"></div>
+        <footer class="page-footer">Project SparkL <span>·</span> Academic prototype <span>·</span> All records are simulated</footer>
+      </section>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
