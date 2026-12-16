@@ -570,6 +570,64 @@ const attendanceRecords = [
 /* ============================================================
    Directory (existing behaviour preserved)
    ============================================================ */
+// Feedback observations are fictional sample data. They are not SparkL educator observations.
+const FEEDBACK_CRITERIA = [
+  {
+    "category": "General Development",
+    "criteria": [
+      "Sitting Tolerance",
+      "Ability to Focus in Class",
+      "Working Memory",
+      "Short-term Memory",
+      "Long-term Memory",
+      "Hygiene",
+      "Behaviour"
+    ]
+  },
+  {
+    "category": "Kannada",
+    "criteria": [
+      "Vocabulary",
+      "Comprehension",
+      "Ability to Make Sentences",
+      "Ability to Converse"
+    ]
+  },
+  {
+    "category": "Maths",
+    "criteria": [
+      "Concrete Level Understanding",
+      "Semi-concrete Level Understanding",
+      "Abstract Level Understanding",
+      "Ability to Understand Concepts",
+      "Ability to Apply Concepts"
+    ]
+  },
+  {
+    "category": "English",
+    "criteria": [
+      "Vocabulary",
+      "Comprehension",
+      "Ability to Make Sentences",
+      "Ability to Converse"
+    ]
+  }
+];
+
+// Per student UID: observations in the same order as FEEDBACK_CRITERIA (7 + 4 + 5 + 4).
+const feedbackRecords = {
+  "SIM001": ["Stays seated through short tasks and benefits from a brief movement break in longer ones.", "Attends closely to picture-based explanations.", "Holds a two-step instruction and completes it in order.", "Recalls a short word list soon after hearing it.", "Remembers rhymes learnt in earlier weeks.", "Arrives neat and washes hands when reminded before snacks.", "Is polite with educators and waits for a turn with reminders.", "Names common household objects in Kannada.", "Follows a short Kannada story and answers who and what questions.", "Forms simple three-word sentences about daily activities.", "Greets and replies comfortably in Kannada.", "Counts and groups real objects accurately.", "Draws tally marks to represent a quantity.", "Solves small written sums and uses fingers for larger ones.", "Grasps place value when it is shown with bundles.", "Uses counting to solve simple shopping role-play problems.", "Names classroom items in English.", "Follows simple English instructions with gestures.", "Completes sentence frames such as I like and I have.", "Replies to greetings and simple questions in English."],
+  "SIM002": ["Remains settled for most of a lesson, including independent work.", "Follows the lesson steadily and looks back to the board when distracted.", "Carries out three-step directions with occasional checking.", "Remembers new names and objects from the same lesson.", "Recalls earlier topics after a quick revision.", "Washes hands independently after activities.", "Cooperates readily and shares materials.", "Uses a growing set of classroom words in Kannada.", "Explains the main idea of a passage in own words.", "Builds complete sentences and is trying linking words.", "Carries on a short exchange about home and school.", "Uses blocks to show addition without help.", "Uses pictures to solve simple addition problems.", "Works with numerals and symbols confidently in practised topics.", "Explains why two groups are equal.", "Applies addition to new word problems after reading them twice.", "Recognises common sight words and is adding new ones.", "Answers basic questions on a short read-aloud passage.", "Forms short sentences and is practising verb endings.", "Introduces self using a few short sentences."],
+  "SIM003": ["Often stands up midway and returns after a gentle reminder.", "Loses track during group discussion and rejoins when called by name.", "Needs the second step repeated while doing the first.", "Recalls the beginning of a list more readily than the end.", "Retains classroom routines well from week to week.", "Keeps books and pencils tidy with some help.", "Is quiet at first and joins group work after encouragement.", "Knows food and animal words and mixes in home-language words at times.", "Understands simple instructions and needs gestures for longer ones.", "Arranges word cards into a sentence with little help.", "Replies briefly and speaks more with a familiar partner.", "Counts objects correctly when touching each one in turn.", "Reads a number line with help in finding the starting point.", "Is beginning to read the plus and minus signs correctly.", "Understands a new idea after two or three worked examples.", "Needs help choosing whether to add or subtract in a story sum.", "Learns new words well through songs and actions.", "Understands the story when pictures are discussed first.", "Writes simple sentences from a word bank.", "Is hesitant to speak and whispers answers to the educator first."],
+  "SIM004": ["Sits comfortably during story time but shifts often during written work.", "Concentrates well in one-to-one work.", "Keeps numbers in mind better when using fingers or counters.", "Recognises recently taught items when shown pictures.", "Connects a new lesson to something learnt previously.", "Uses a handkerchief appropriately and keeps the desk clean.", "Shows enthusiasm and sometimes answers before others finish.", "Picks up new Kannada words quickly from pictures.", "Answers direct questions after the story is read a second time.", "Answers in phrases and expands them after a model sentence.", "Starts conversations with classmates during play.", "Sorts items by size and shape confidently.", "Matches drawn groups to the correct numeral.", "Writes a number sentence after seeing it modelled.", "Links addition and subtraction with some prompting.", "Measures classroom objects using hand spans.", "Uses English words for colours, numbers and animals.", "Finds answers in the text with a finger-tracing prompt.", "Says single words and short phrases and is building towards sentences.", "Joins role-play using practised phrases."],
+  "SIM005": ["Stays in place well when working beside a familiar classmate.", "Is easily drawn to sounds outside but resumes the task when reminded.", "Recalls the question after pausing to think, with a short cue.", "Repeats a short sentence accurately after one hearing.", "Needs regular revision to retain new spellings.", "Is learning to wash hands thoroughly without hurrying.", "Accepts correction calmly and tries again.", "Recognises words for colours and family members when spoken.", "Predicts what may happen next in a familiar story.", "Writes short sentences with a few spelling slips.", "Switches to the home language when unsure and continues with support.", "Builds numbers with bundles of sticks with some guidance.", "Draws circles to work out subtraction.", "Recalls some number facts without objects.", "Understands shape properties through handling models.", "Uses known methods on new numbers with few errors.", "Knows many words orally and fewer in print.", "Gets the general meaning and misses some details.", "Puts jumbled words in order with one or two hints.", "Asks permission in English for common classroom needs."],
+  "SIM006": ["Manages seated activities better early in the session than near the end.", "Keeps attention on puzzles longer than on copying work.", "Manages spoken instructions more easily when they are shown as well.", "Needs two or three repetitions before recalling new words.", "Remembers stories in detail but finds number facts harder to retain.", "Maintains a clean appearance and tidies up after art work.", "Gets upset when a task feels hard and settles with reassurance.", "Uses varied describing words while talking about a picture.", "Identifies characters and places them in order with help.", "Speaks in full sentences more easily than writing them.", "Takes turns well in a guided conversation.", "Shares counters equally among groups through trial and adjustment.", "Moves from objects to pictures comfortably in familiar topics.", "Needs a picture alongside symbols when a topic is new.", "Follows the method and is still building the reason behind it.", "Solves familiar problem types and hesitates with changed wording.", "Uses newly taught words in the same session.", "Explains a simple passage using a mix of languages.", "Makes own sentences orally with growing confidence.", "Mixes English with another language to keep talking."],
+  "SIM007": ["Remains seated during hands-on tasks with very little prompting.", "Listens attentively to the first instruction and may miss later ones.", "Repeats directions softly to remember them during a task.", "Remembers what was seen more easily than what was only heard.", "Recalls activities done with objects long after the lesson.", "Needs a reminder to put litter in the bin.", "Helps younger classmates during activities.", "Understands more Kannada words than are used in speech.", "Understands spoken text better than printed text.", "Describes a picture in two or three connected sentences.", "Listens carefully and answers after a short pause.", "Uses beads to check answers before saying them.", "Interprets a simple picture chart with prompting.", "Completes written addition and is practising carrying.", "Asks how and why questions during demonstrations.", "Relates fractions to sharing food equally.", "Links English words to home-language meanings.", "Sequences three story events correctly.", "Uses capital letters and full stops with reminders.", "Answers willingly and is learning to ask questions back."],
+  "SIM008": ["Waits calmly at the desk while instructions are given.", "Stays engaged when allowed to answer aloud.", "Can reorder a short set of picture cards after hearing a sequence.", "Retells the main event of a story just read aloud.", "Retains familiar songs and uses their words in class.", "Takes care of personal belongings consistently.", "Takes part cheerfully in games and follows the rules.", "Recalls action words better when they are acted out.", "Matches sentences to pictures correctly in most tries.", "Sometimes changes word order and corrects it on hearing it repeated.", "Narrates a recent event with a few prompts.", "Compares two sets and says which has more.", "Sketches equal groups to show multiplication ideas.", "Understands the equals sign with repeated examples.", "Shows clearer understanding when explaining aloud to a partner.", "Reads a clock to the hour in daily routines.", "Needs picture cues to recall less frequent words.", "Reads words aloud and needs support to explain the meaning.", "Describes an object in two simple sentences.", "Speaks clearly in rehearsed dialogues and less freely otherwise."],
+  "SIM009": ["Finds long sitting difficult and settles when given a small classroom job.", "Needs the task broken into small parts to stay with it.", "Forgets the last part of longer directions and asks for it again.", "Recalls a short number sequence with some hesitation.", "Some earlier concepts fade without practice and return with examples.", "Follows the handwashing routine by copying classmates.", "Prefers working alone and is beginning to work in pairs.", "Uses familiar words correctly and is learning names of places.", "Needs key words explained before following a new story.", "Is beginning to join two familiar words into a sentence.", "Uses gestures along with words to get the meaning across.", "Needs help keeping tens and ones separate with objects.", "Returns to counters when a diagram feels unclear.", "Solves missing-number questions by testing options.", "Confuses similar ideas at times and sorts them out with visuals.", "Draws the situation first and then finds the answer.", "Shows curiosity about words seen on signs and packets.", "Responds to familiar questions and pauses at new phrasing.", "Repeats model sentences and changes one word to make a new one.", "Talks about a favourite activity with some prompts."],
+  "SIM010": ["Has begun finishing a full worksheet before leaving the seat.", "Watches demonstrations carefully before trying the activity.", "Tracks the steps of a familiar game without reminders.", "Matches hidden picture pairs correctly in memory games.", "Explains a previously learnt game to a classmate from memory.", "Keeps the work area orderly and helps others tidy up.", "Asks for help respectfully when stuck.", "Asks the meaning of unfamiliar Kannada words.", "Gives reasons for a character's action when prompted.", "Creates own questions using known sentence patterns.", "Asks follow-up questions during talk time.", "Makes patterns with shapes and continues them.", "Explains a drawing used to solve a sum.", "Attempts mental sums and checks them on paper.", "Describes a pattern and states the rule in simple words.", "Tries a second strategy when the first does not work.", "Groups words by topic such as fruits or vehicles.", "Draws a scene that matches what was read.", "Writes connected sentences on a familiar topic.", "Holds a brief exchange with a partner during pair work."]
+};
+
 const searchInput = document.getElementById("searchInput");
 const clearSearch = document.getElementById("clearSearch");
 const centreFilter = document.getElementById("centreFilter");
@@ -674,11 +732,12 @@ const NO_YEAR_RECORDS = "No records available for this academic year";
 const SUBJECT_ORDER = ["Kannada", "English", "Mathematics"];
 const MONTH_ORDER = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const SECTIONS = [
-  { id: "personal",   label: "Personal Profile", usesYear: false },
+  { id: "personal",   label: "Profile", usesYear: false },
+  { id: "myclass",    label: "My Class",         usesYear: true  },
   { id: "attendance", label: "Attendance",       usesYear: true  },
   { id: "results",    label: "View Result",      usesYear: true  },
-  { id: "myclass",    label: "My Class",         usesYear: true  },
-  { id: "history",    label: "Academic History", usesYear: false }
+  { id: "feedback",   label: "Feedback",         usesYear: false },
+  { id: "history",    label: "My Journey", usesYear: false }
 ];
 
 const profileState = { uid: null, section: "personal", year: null };
@@ -760,12 +819,34 @@ function renderPersonal(student) {
   ];
   return `
     <div class="panel-card">
-      <h3 class="panel-title">Personal Profile</h3>
+      <h3 class="panel-title">Profile</h3>
       <dl class="field-grid">
         ${fields.map(([label, value]) => `
           <div class="field"><dt>${label}</dt><dd>${valueOrNA(value)}</dd></div>`).join("")}
       </dl>
       <p class="scale-note">School Grade is the student's class at school. It is separate from the subject learning levels shown under My Class and View Result. Exit Month is blank when no exit is recorded in the sample data; Family Background is not part of the supplied dataset.</p>
+    </div>`;
+}
+
+// Year total = all sessions attended / all sessions conducted (not a mean of monthly %).
+// A month missing either figure is left out of both totals.
+function summarizeAttendance(rows) {
+  const usable = rows.filter(r => !isBlank(r.conducted) && !isBlank(r.attended));
+  const conducted = usable.reduce((sum, r) => sum + Number(r.conducted), 0);
+  const attended = usable.reduce((sum, r) => sum + Number(r.attended), 0);
+  const percentage = conducted > 0 ? (attended / conducted * 100).toFixed(2) : null;
+  return { conducted, attended, percentage };
+}
+
+function renderYearSummary(rows) {
+  const total = summarizeAttendance(rows);
+  return `
+    <div class="year-summary">
+      <p class="year-summary-main">Overall Yearly Attendance: <strong>${total.percentage === null ? NOT_AVAILABLE : `${total.percentage}%`}</strong></p>
+      <dl class="year-summary-totals">
+        <div><dt>Total sessions conducted</dt><dd>${total.conducted}</dd></div>
+        <div><dt>Total sessions attended</dt><dd>${total.attended}</dd></div>
+      </dl>
     </div>`;
 }
 
@@ -777,6 +858,7 @@ function renderAttendance(records, year) {
   return `
     <div class="panel-card">
       <h3 class="panel-title">Attendance <span class="year-badge">${escapeHTML(year)}</span></h3>
+      ${renderYearSummary(rows)}
       <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sessions conducted</th><th scope="col" class="num">Sessions attended</th><th scope="col">Attendance %</th></tr></thead>
@@ -875,6 +957,25 @@ function renderHistory(records, years) {
     <p class="scale-note">Each academic year is shown separately; no figures are combined across years. Session totals are simple sums of the monthly records within that year.</p>`;
 }
 
+function renderFeedback(uid) {
+  const observations = feedbackRecords[uid] || [];
+  let index = 0;
+  const sections = FEEDBACK_CRITERIA.map(group => `
+    <section class="panel-card feedback-card">
+      <h4 class="panel-title">${escapeHTML(group.category)}</h4>
+      <dl class="feedback-list">
+        ${group.criteria.map(name => `
+          <div><dt>${escapeHTML(name)}</dt><dd>${valueOrNA(observations[index++])}</dd></div>`).join("")}
+      </dl>
+    </section>`).join("");
+  return `
+    <div class="feedback-disclaimer" role="note">
+      <strong>SIMULATED FEEDBACK – NOT ACTUAL SPARKL OBSERVATIONS</strong>
+      <p>The observations shown are fictional sample data created only for prototype demonstration. They do not represent actual observations or assessments by SparkL educators.</p>
+    </div>
+    <div class="feedback-grid">${sections}</div>`;
+}
+
 /* ---- Profile shell ---- */
 function renderProfile() {
   const student = students.find(s => s.uid === profileState.uid);
@@ -909,25 +1010,55 @@ function renderProfile() {
     case "attendance": panel.innerHTML = renderAttendance(records, profileState.year); break;
     case "results":    panel.innerHTML = renderResults(records, profileState.year); break;
     case "myclass":    panel.innerHTML = renderMyClass(records, profileState.year); break;
+    case "feedback":   panel.innerHTML = renderFeedback(student.uid); break;
     case "history":    panel.innerHTML = renderHistory(records, years); break;
   }
 }
 
+const homeView = document.getElementById("homeView");
+const placeholderView = document.getElementById("placeholderView");
+const appShell = document.querySelector(".app-shell");
+const PLACEHOLDERS = { educator: "Educator Portal", donor: "Donor Portal" };
+let directoryScroll = 0; // restored when the user returns to the directory
+
+function showOnly(view) {
+  [homeView, placeholderView, appShell].forEach(el => { el.hidden = el !== view; });
+}
+
+function showPortal() {
+  showOnly(appShell);
+}
+
+function showHome() {
+  showOnly(homeView);
+  document.title = "Project SparkL";
+  window.scrollTo(0, 0);
+}
+
+function showPlaceholder(key) {
+  showOnly(placeholderView);
+  document.getElementById("placeholderTitle").textContent = PLACEHOLDERS[key];
+  document.title = `${PLACEHOLDERS[key]} | Project SparkL`;
+  window.scrollTo(0, 0);
+}
+
 function showDirectory() {
+  showPortal();
   profileView.hidden = true;
   directoryView.hidden = false;
   document.title = "Student Directory | Project SparkL";
-  window.scrollTo(0, 0);
+  window.scrollTo(0, directoryScroll);
 }
 
 function showProfile(uid) {
   const student = students.find(s => s.uid === uid);
-  if (!student) { location.hash = "#/"; return; }
+  if (!student) { location.hash = "#/students"; return; }
   if (profileState.uid !== uid) {
     profileState.uid = uid;
     profileState.section = "personal";
     profileState.year = null;
   }
+  showPortal();
   directoryView.hidden = true;
   profileView.hidden = false;
   document.title = `${student.name} | Project SparkL`;
@@ -935,11 +1066,15 @@ function showProfile(uid) {
   window.scrollTo(0, 0);
 }
 
-// Hash routing gives the browser Back button and refresh support:  #/student/SIM001
+// Hash routing: #/ home, #/students directory, #/student/SIM001 profile.
 function route() {
+  if (!appShell.hidden && !directoryView.hidden) directoryScroll = window.scrollY;
   const match = /^#\/student\/([^/]+)$/.exec(location.hash);
+  const page = location.hash.replace(/^#\//, "");
   if (match) showProfile(decodeURIComponent(match[1]));
-  else showDirectory();
+  else if (page === "students") showDirectory();
+  else if (Object.prototype.hasOwnProperty.call(PLACEHOLDERS, page)) showPlaceholder(page);
+  else showHome();
 }
 
 function openStudent(uid) {
@@ -959,7 +1094,7 @@ studentRows.addEventListener("keydown", event => {
   if (row) { event.preventDefault(); openStudent(row.dataset.uid); }
 });
 
-document.getElementById("backToDirectory").addEventListener("click", () => { location.hash = "#/"; });
+document.getElementById("backToDirectory").addEventListener("click", () => { location.hash = "#/students"; });
 
 document.getElementById("sectionTabs").addEventListener("click", event => {
   const tab = event.target.closest("[data-section]");
