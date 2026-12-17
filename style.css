@@ -152,3 +152,17 @@
 a.back-button{text-decoration:none}
 @media(max-width:760px){.portal-grid{grid-template-columns:1fr;max-width:420px;margin-left:auto;margin-right:auto}}
 @media(max-width:650px){.topbar{height:80px}}
+
+/* ===== Date-wise attendance and grouped feedback ===== */
+.month-hint,.month-total{margin:0 0 10px;font-size:12px;color:#5f6c72}
+.month-button{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.month-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.month-title{font:700 16px 'Manrope',sans-serif;margin:14px 0 6px}
+.date-table{min-width:0}
+.status{display:inline-block;padding:3px 11px;border-radius:20px;font-size:12px;font-weight:700}
+.status.present{background:#dff3e7;color:#1c6b42}
+.status.absent{background:#fbe3e3;color:#9b2c2c}
+.feedback-heading{font:700 17px 'Manrope',sans-serif;margin:22px 0 12px}
+.feedback-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.feedback-category{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#718087}
+@media(max-width:1100px){.feedback-grid{grid-template-columns:1fr}}

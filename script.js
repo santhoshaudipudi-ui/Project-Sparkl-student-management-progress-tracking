@@ -323,249 +323,236 @@ const assessmentRecords = [
   ["SIM010", "2026-27", "Mathematics", 4, "Level B", "Needs additional support to build confidence in this subject."]
 ];
 
-// Attendance: [uid, academicYear, month, sessionsConducted, sessionsAttended, attendancePercentage]
-const attendanceRecords = [
-  ["SIM001", "2025-26", "January", 9, 8, 88.9],
-  ["SIM001", "2025-26", "February", 10, 8, 80],
-  ["SIM001", "2025-26", "March", 11, 8, 72.7],
-  ["SIM001", "2025-26", "April", 12, 12, 100],
-  ["SIM001", "2025-26", "May", 8, 7, 87.5],
-  ["SIM001", "2025-26", "June", 9, 7, 77.8],
-  ["SIM001", "2025-26", "July", 10, 7, 70],
-  ["SIM001", "2025-26", "August", 11, 11, 100],
-  ["SIM001", "2025-26", "September", 12, 11, 91.7],
-  ["SIM001", "2025-26", "October", 8, 6, 75],
-  ["SIM001", "2025-26", "November", 9, 6, 66.7],
-  ["SIM001", "2025-26", "December", 10, 10, 100],
-  ["SIM001", "2026-27", "January", 10, 9, 90],
-  ["SIM001", "2026-27", "February", 11, 9, 81.8],
-  ["SIM001", "2026-27", "March", 12, 9, 75],
-  ["SIM001", "2026-27", "April", 8, 8, 100],
-  ["SIM001", "2026-27", "May", 9, 8, 88.9],
-  ["SIM001", "2026-27", "June", 10, 8, 80],
-  ["SIM001", "2026-27", "July", 11, 8, 72.7],
-  ["SIM001", "2026-27", "August", 12, 12, 100],
-  ["SIM001", "2026-27", "September", 8, 7, 87.5],
-  ["SIM001", "2026-27", "October", 9, 7, 77.8],
-  ["SIM001", "2026-27", "November", 10, 7, 70],
-  ["SIM001", "2026-27", "December", 11, 11, 100],
-  ["SIM002", "2025-26", "January", 10, 8, 80],
-  ["SIM002", "2025-26", "February", 11, 8, 72.7],
-  ["SIM002", "2025-26", "March", 12, 12, 100],
-  ["SIM002", "2025-26", "April", 8, 7, 87.5],
-  ["SIM002", "2025-26", "May", 9, 7, 77.8],
-  ["SIM002", "2025-26", "June", 10, 7, 70],
-  ["SIM002", "2025-26", "July", 11, 11, 100],
-  ["SIM002", "2025-26", "August", 12, 11, 91.7],
-  ["SIM002", "2025-26", "September", 8, 6, 75],
-  ["SIM002", "2025-26", "October", 9, 6, 66.7],
-  ["SIM002", "2025-26", "November", 10, 10, 100],
-  ["SIM002", "2025-26", "December", 11, 10, 90.9],
-  ["SIM002", "2026-27", "January", 11, 9, 81.8],
-  ["SIM002", "2026-27", "February", 12, 9, 75],
-  ["SIM002", "2026-27", "March", 8, 8, 100],
-  ["SIM002", "2026-27", "April", 9, 8, 88.9],
-  ["SIM002", "2026-27", "May", 10, 8, 80],
-  ["SIM002", "2026-27", "June", 11, 8, 72.7],
-  ["SIM002", "2026-27", "July", 12, 12, 100],
-  ["SIM002", "2026-27", "August", 8, 7, 87.5],
-  ["SIM002", "2026-27", "September", 9, 7, 77.8],
-  ["SIM002", "2026-27", "October", 10, 7, 70],
-  ["SIM002", "2026-27", "November", 11, 11, 100],
-  ["SIM002", "2026-27", "December", 12, 11, 91.7],
-  ["SIM003", "2025-26", "January", 11, 8, 72.7],
-  ["SIM003", "2025-26", "February", 12, 12, 100],
-  ["SIM003", "2025-26", "March", 8, 7, 87.5],
-  ["SIM003", "2025-26", "April", 9, 7, 77.8],
-  ["SIM003", "2025-26", "May", 10, 7, 70],
-  ["SIM003", "2025-26", "June", 11, 11, 100],
-  ["SIM003", "2025-26", "July", 12, 11, 91.7],
-  ["SIM003", "2025-26", "August", 8, 6, 75],
-  ["SIM003", "2025-26", "September", 9, 6, 66.7],
-  ["SIM003", "2025-26", "October", 10, 10, 100],
-  ["SIM003", "2025-26", "November", 11, 10, 90.9],
-  ["SIM003", "2025-26", "December", 12, 10, 83.3],
-  ["SIM003", "2026-27", "January", 12, 9, 75],
-  ["SIM003", "2026-27", "February", 8, 8, 100],
-  ["SIM003", "2026-27", "March", 9, 8, 88.9],
-  ["SIM003", "2026-27", "April", 10, 8, 80],
-  ["SIM003", "2026-27", "May", 11, 8, 72.7],
-  ["SIM003", "2026-27", "June", 12, 12, 100],
-  ["SIM003", "2026-27", "July", 8, 7, 87.5],
-  ["SIM003", "2026-27", "August", 9, 7, 77.8],
-  ["SIM003", "2026-27", "September", 10, 7, 70],
-  ["SIM003", "2026-27", "October", 11, 11, 100],
-  ["SIM003", "2026-27", "November", 12, 11, 91.7],
-  ["SIM003", "2026-27", "December", 8, 6, 75],
-  ["SIM004", "2025-26", "January", 12, 12, 100],
-  ["SIM004", "2025-26", "February", 8, 7, 87.5],
-  ["SIM004", "2025-26", "March", 9, 7, 77.8],
-  ["SIM004", "2025-26", "April", 10, 7, 70],
-  ["SIM004", "2025-26", "May", 11, 11, 100],
-  ["SIM004", "2025-26", "June", 12, 11, 91.7],
-  ["SIM004", "2025-26", "July", 8, 6, 75],
-  ["SIM004", "2025-26", "August", 9, 6, 66.7],
-  ["SIM004", "2025-26", "September", 10, 10, 100],
-  ["SIM004", "2025-26", "October", 11, 10, 90.9],
-  ["SIM004", "2025-26", "November", 12, 10, 83.3],
-  ["SIM004", "2025-26", "December", 8, 5, 62.5],
-  ["SIM004", "2026-27", "January", 8, 8, 100],
-  ["SIM004", "2026-27", "February", 9, 8, 88.9],
-  ["SIM004", "2026-27", "March", 10, 8, 80],
-  ["SIM004", "2026-27", "April", 11, 8, 72.7],
-  ["SIM004", "2026-27", "May", 12, 12, 100],
-  ["SIM004", "2026-27", "June", 8, 7, 87.5],
-  ["SIM004", "2026-27", "July", 9, 7, 77.8],
-  ["SIM004", "2026-27", "August", 10, 7, 70],
-  ["SIM004", "2026-27", "September", 11, 11, 100],
-  ["SIM004", "2026-27", "October", 12, 11, 91.7],
-  ["SIM004", "2026-27", "November", 8, 6, 75],
-  ["SIM004", "2026-27", "December", 9, 6, 66.7],
-  ["SIM005", "2025-26", "January", 8, 7, 87.5],
-  ["SIM005", "2025-26", "February", 9, 7, 77.8],
-  ["SIM005", "2025-26", "March", 10, 7, 70],
-  ["SIM005", "2025-26", "April", 11, 11, 100],
-  ["SIM005", "2025-26", "May", 12, 11, 91.7],
-  ["SIM005", "2025-26", "June", 8, 6, 75],
-  ["SIM005", "2025-26", "July", 9, 6, 66.7],
-  ["SIM005", "2025-26", "August", 10, 10, 100],
-  ["SIM005", "2025-26", "September", 11, 10, 90.9],
-  ["SIM005", "2025-26", "October", 12, 10, 83.3],
-  ["SIM005", "2025-26", "November", 8, 5, 62.5],
-  ["SIM005", "2025-26", "December", 9, 9, 100],
-  ["SIM005", "2026-27", "January", 9, 8, 88.9],
-  ["SIM005", "2026-27", "February", 10, 8, 80],
-  ["SIM005", "2026-27", "March", 11, 8, 72.7],
-  ["SIM005", "2026-27", "April", 12, 12, 100],
-  ["SIM005", "2026-27", "May", 8, 7, 87.5],
-  ["SIM005", "2026-27", "June", 9, 7, 77.8],
-  ["SIM005", "2026-27", "July", 10, 7, 70],
-  ["SIM005", "2026-27", "August", 11, 11, 100],
-  ["SIM005", "2026-27", "September", 12, 11, 91.7],
-  ["SIM005", "2026-27", "October", 8, 6, 75],
-  ["SIM005", "2026-27", "November", 9, 6, 66.7],
-  ["SIM005", "2026-27", "December", 10, 10, 100],
-  ["SIM006", "2025-26", "January", 9, 7, 77.8],
-  ["SIM006", "2025-26", "February", 10, 7, 70],
-  ["SIM006", "2025-26", "March", 11, 11, 100],
-  ["SIM006", "2025-26", "April", 12, 11, 91.7],
-  ["SIM006", "2025-26", "May", 8, 6, 75],
-  ["SIM006", "2025-26", "June", 9, 6, 66.7],
-  ["SIM006", "2025-26", "July", 10, 10, 100],
-  ["SIM006", "2025-26", "August", 11, 10, 90.9],
-  ["SIM006", "2025-26", "September", 12, 10, 83.3],
-  ["SIM006", "2025-26", "October", 8, 5, 62.5],
-  ["SIM006", "2025-26", "November", 9, 9, 100],
-  ["SIM006", "2025-26", "December", 10, 9, 90],
-  ["SIM006", "2026-27", "January", 10, 8, 80],
-  ["SIM006", "2026-27", "February", 11, 8, 72.7],
-  ["SIM006", "2026-27", "March", 12, 12, 100],
-  ["SIM006", "2026-27", "April", 8, 7, 87.5],
-  ["SIM006", "2026-27", "May", 9, 7, 77.8],
-  ["SIM006", "2026-27", "June", 10, 7, 70],
-  ["SIM006", "2026-27", "July", 11, 11, 100],
-  ["SIM006", "2026-27", "August", 12, 11, 91.7],
-  ["SIM006", "2026-27", "September", 8, 6, 75],
-  ["SIM006", "2026-27", "October", 9, 6, 66.7],
-  ["SIM006", "2026-27", "November", 10, 10, 100],
-  ["SIM006", "2026-27", "December", 11, 10, 90.9],
-  ["SIM007", "2025-26", "January", 10, 7, 70],
-  ["SIM007", "2025-26", "February", 11, 11, 100],
-  ["SIM007", "2025-26", "March", 12, 11, 91.7],
-  ["SIM007", "2025-26", "April", 8, 6, 75],
-  ["SIM007", "2025-26", "May", 9, 6, 66.7],
-  ["SIM007", "2025-26", "June", 10, 10, 100],
-  ["SIM007", "2025-26", "July", 11, 10, 90.9],
-  ["SIM007", "2025-26", "August", 12, 10, 83.3],
-  ["SIM007", "2025-26", "September", 8, 5, 62.5],
-  ["SIM007", "2025-26", "October", 9, 9, 100],
-  ["SIM007", "2025-26", "November", 10, 9, 90],
-  ["SIM007", "2025-26", "December", 11, 9, 81.8],
-  ["SIM007", "2026-27", "January", 11, 8, 72.7],
-  ["SIM007", "2026-27", "February", 12, 12, 100],
-  ["SIM007", "2026-27", "March", 8, 7, 87.5],
-  ["SIM007", "2026-27", "April", 9, 7, 77.8],
-  ["SIM007", "2026-27", "May", 10, 7, 70],
-  ["SIM007", "2026-27", "June", 11, 11, 100],
-  ["SIM007", "2026-27", "July", 12, 11, 91.7],
-  ["SIM007", "2026-27", "August", 8, 6, 75],
-  ["SIM007", "2026-27", "September", 9, 6, 66.7],
-  ["SIM007", "2026-27", "October", 10, 10, 100],
-  ["SIM007", "2026-27", "November", 11, 10, 90.9],
-  ["SIM007", "2026-27", "December", 12, 10, 83.3],
-  ["SIM008", "2025-26", "January", 11, 11, 100],
-  ["SIM008", "2025-26", "February", 12, 11, 91.7],
-  ["SIM008", "2025-26", "March", 8, 6, 75],
-  ["SIM008", "2025-26", "April", 9, 6, 66.7],
-  ["SIM008", "2025-26", "May", 10, 10, 100],
-  ["SIM008", "2025-26", "June", 11, 10, 90.9],
-  ["SIM008", "2025-26", "July", 12, 10, 83.3],
-  ["SIM008", "2025-26", "August", 8, 5, 62.5],
-  ["SIM008", "2025-26", "September", 9, 9, 100],
-  ["SIM008", "2025-26", "October", 10, 9, 90],
-  ["SIM008", "2025-26", "November", 11, 9, 81.8],
-  ["SIM008", "2025-26", "December", 12, 9, 75],
-  ["SIM008", "2026-27", "January", 12, 12, 100],
-  ["SIM008", "2026-27", "February", 8, 7, 87.5],
-  ["SIM008", "2026-27", "March", 9, 7, 77.8],
-  ["SIM008", "2026-27", "April", 10, 7, 70],
-  ["SIM008", "2026-27", "May", 11, 11, 100],
-  ["SIM008", "2026-27", "June", 12, 11, 91.7],
-  ["SIM008", "2026-27", "July", 8, 6, 75],
-  ["SIM008", "2026-27", "August", 9, 6, 66.7],
-  ["SIM008", "2026-27", "September", 10, 10, 100],
-  ["SIM008", "2026-27", "October", 11, 10, 90.9],
-  ["SIM008", "2026-27", "November", 12, 10, 83.3],
-  ["SIM008", "2026-27", "December", 8, 5, 62.5],
-  ["SIM009", "2025-26", "January", 12, 11, 91.7],
-  ["SIM009", "2025-26", "February", 8, 6, 75],
-  ["SIM009", "2025-26", "March", 9, 6, 66.7],
-  ["SIM009", "2025-26", "April", 10, 10, 100],
-  ["SIM009", "2025-26", "May", 11, 10, 90.9],
-  ["SIM009", "2025-26", "June", 12, 10, 83.3],
-  ["SIM009", "2025-26", "July", 8, 5, 62.5],
-  ["SIM009", "2025-26", "August", 9, 9, 100],
-  ["SIM009", "2025-26", "September", 10, 9, 90],
-  ["SIM009", "2025-26", "October", 11, 9, 81.8],
-  ["SIM009", "2025-26", "November", 12, 9, 75],
-  ["SIM009", "2025-26", "December", 8, 8, 100],
-  ["SIM009", "2026-27", "January", 8, 7, 87.5],
-  ["SIM009", "2026-27", "February", 9, 7, 77.8],
-  ["SIM009", "2026-27", "March", 10, 7, 70],
-  ["SIM009", "2026-27", "April", 11, 11, 100],
-  ["SIM009", "2026-27", "May", 12, 11, 91.7],
-  ["SIM009", "2026-27", "June", 8, 6, 75],
-  ["SIM009", "2026-27", "July", 9, 6, 66.7],
-  ["SIM009", "2026-27", "August", 10, 10, 100],
-  ["SIM009", "2026-27", "September", 11, 10, 90.9],
-  ["SIM009", "2026-27", "October", 12, 10, 83.3],
-  ["SIM009", "2026-27", "November", 8, 5, 62.5],
-  ["SIM009", "2026-27", "December", 9, 9, 100],
-  ["SIM010", "2025-26", "January", 8, 6, 75],
-  ["SIM010", "2025-26", "February", 9, 6, 66.7],
-  ["SIM010", "2025-26", "March", 10, 10, 100],
-  ["SIM010", "2025-26", "April", 11, 10, 90.9],
-  ["SIM010", "2025-26", "May", 12, 10, 83.3],
-  ["SIM010", "2025-26", "June", 8, 5, 62.5],
-  ["SIM010", "2025-26", "July", 9, 9, 100],
-  ["SIM010", "2025-26", "August", 10, 9, 90],
-  ["SIM010", "2025-26", "September", 11, 9, 81.8],
-  ["SIM010", "2025-26", "October", 12, 9, 75],
-  ["SIM010", "2025-26", "November", 8, 8, 100],
-  ["SIM010", "2025-26", "December", 9, 8, 88.9],
-  ["SIM010", "2026-27", "January", 9, 7, 77.8],
-  ["SIM010", "2026-27", "February", 10, 7, 70],
-  ["SIM010", "2026-27", "March", 11, 11, 100],
-  ["SIM010", "2026-27", "April", 12, 11, 91.7],
-  ["SIM010", "2026-27", "May", 8, 6, 75],
-  ["SIM010", "2026-27", "June", 9, 6, 66.7],
-  ["SIM010", "2026-27", "July", 10, 10, 100],
-  ["SIM010", "2026-27", "August", 11, 10, 90.9],
-  ["SIM010", "2026-27", "September", 12, 10, 83.3],
-  ["SIM010", "2026-27", "October", 8, 5, 62.5],
-  ["SIM010", "2026-27", "November", 9, 9, 100],
-  ["SIM010", "2026-27", "December", 10, 9, 90]
-];
+// FICTIONAL date-wise attendance, generated for this prototype from the sample monthly counts.
+// uid -> "YYYY-MM" -> "<day><P|A> ...". Only listed dates are attendance days.
+// No dates after 16 December 2026 or before a student's enrolment month.
+const attendanceDates = {
+ "SIM001": {
+  "2026-01": "1P 2P 9A 16P 20P 22P 26P 29P 30P",
+  "2026-02": "2P 3A 9P 11P 13P 16P 18P 19P 20P 25A",
+  "2026-03": "4P 5P 6A 9A 12P 13P 17P 19A 21P 25P 28P",
+  "2026-04": "3P 8P 9P 11P 16P 21P 22P 23P 25P 27P 28P 30P",
+  "2026-05": "5P 6P 14A 15P 16P 19P 21P 27P",
+  "2025-06": "3P 7P 9P 11P 12P 17P 18A 25A 30P",
+  "2025-07": "2P 4P 11P 14P 18P 19A 25P 28A 30P 31A",
+  "2025-08": "2P 4P 9P 11P 12P 15P 21P 22P 23P 28P 29P",
+  "2025-09": "2P 3P 6P 11P 13P 16P 23P 24P 25P 27P 29P 30A",
+  "2025-10": "2P 3P 4P 7P 17A 25A 28P 30P",
+  "2025-11": "3A 5P 12P 13A 18A 20P 25P 26P 27P",
+  "2025-12": "1P 3P 4P 8P 9P 11P 12P 16P 25P 27P",
+  "2026-06": "1P 4P 5P 13P 15A 16A 19P 20P 27P 29P",
+  "2026-07": "1P 2P 4P 10A 17P 18P 21P 24A 28P 29A 30P",
+  "2026-08": "6P 8P 10P 14P 15P 17P 24P 26P 27P 28P 29P 31P",
+  "2026-09": "5P 8P 9P 19P 22A 23P 29P 30P",
+  "2026-10": "2P 8P 12A 14P 19P 20P 23P 24P 31A",
+  "2026-11": "3P 4P 5P 6P 7A 17A 23P 25A 28P 30P",
+  "2026-12": "1P 2P 3P 5P 7P 8P 10P 11P 12P 14P 15P"
+ },
+ "SIM002": {
+  "2026-01": "1P 2A 3A 9P 16P 20P 22P 26P 29P 30P",
+  "2026-02": "2A 3P 9P 11A 13P 16P 18P 19P 20A 23P 25P",
+  "2026-03": "2P 4P 5P 6P 9P 12P 13P 17P 19P 21P 25P 28P",
+  "2026-04": "3P 8P 11P 16P 25P 27P 28A 30P",
+  "2026-05": "5P 6P 14P 15P 16A 19P 21A 23P 27P",
+  "2025-06": "3P 7P 9P 11P 12P 16P 17A 18A 25A 30P",
+  "2025-07": "2P 4P 11P 14P 17P 18P 19P 25P 28P 30P 31P",
+  "2025-08": "2P 4P 9P 11P 12P 15P 21A 22P 23P 26P 28P 29P",
+  "2025-09": "6P 13P 16A 23P 24P 27A 29P 30P",
+  "2025-10": "2P 3P 4P 7P 16P 17P 25A 28A 30A",
+  "2025-11": "3P 5P 11P 12P 13P 18P 20P 25P 26P 27P",
+  "2025-12": "1P 3P 4P 8P 9P 11A 12P 16P 17P 25P 27P",
+  "2026-06": "1P 4A 5P 13P 15P 16A 19P 20P 25P 27A 29P",
+  "2026-07": "1P 2P 4P 7P 10P 17P 18P 21P 24P 28P 29P 30P",
+  "2026-08": "8P 10P 14P 15P 17P 26P 27P 31A",
+  "2026-09": "5P 8P 9P 19P 22P 23A 25P 29P 30A",
+  "2026-10": "2A 8P 12P 14A 17P 19P 20P 23A 24P 31P",
+  "2026-11": "3P 4P 5P 6P 7P 17P 20P 23P 25P 28P 30P",
+  "2026-12": "1P 2P 3P 5P 7P 8P 10P 11P 12P 14P 15P 16A"
+ },
+ "SIM003": {
+  "2026-01": "1P 2P 3P 9P 16A 20P 22P 26P 27A 29P 30A",
+  "2026-02": "2P 3P 9P 11P 13P 16P 18P 19P 20P 23P 25P 28P",
+  "2026-03": "4P 6P 12P 13P 19A 21P 25P 28P",
+  "2026-04": "3P 8P 9P 11A 16P 25P 27P 28A 30P",
+  "2026-05": "5P 6P 14A 15A 16P 18P 19P 21P 23P 27A",
+  "2025-08": "9P 11P 12A 15P 22P 23P 28P 29A",
+  "2025-09": "2P 6A 13P 16A 23P 24P 27A 29P 30P",
+  "2025-10": "2P 3P 4P 6P 7P 16P 17P 25P 28P 30P",
+  "2025-11": "3P 5A 11P 12P 13P 18P 19P 20P 25P 26P 27P",
+  "2025-12": "1P 3P 4P 5P 8P 9P 11P 12A 16P 17P 25A 27P",
+  "2026-06": "1P 4P 5P 13P 15P 16P 19P 20P 24P 25P 27P 29P",
+  "2026-07": "1P 2P 4P 10A 18P 24P 29P 30P",
+  "2026-08": "6P 8A 10P 14P 15P 17P 26P 27P 31A",
+  "2026-09": "5P 7A 8P 9P 19P 22P 23A 25A 29P 30P",
+  "2026-10": "2P 8P 12P 14P 15P 17P 19P 20P 23P 24P 31P",
+  "2026-11": "2P 3P 4P 5P 6P 7P 17P 20P 23P 25A 28P 30P",
+  "2026-12": "2P 5A 7P 8P 10P 11A 12P 14P"
+ },
+ "SIM004": {
+  "2026-01": "2P 5P 7P 12P 15P 16P 17P 22P 23P 26P 27P 28P",
+  "2026-02": "3P 5A 7P 11P 16P 23P 27P 28P",
+  "2026-03": "2P 3P 4P 11P 13A 14A 19P 24P 25P",
+  "2026-04": "1A 2P 3A 8A 21P 22P 23P 24P 28P 30P",
+  "2026-05": "1P 7P 8P 9P 11P 12P 14P 15P 18P 20P 26P",
+  "2025-06": "2P 6P 9P 11P 16P 17P 19A 23P 24P 25P 27P 28P",
+  "2025-07": "1P 4P 5A 9P 16P 23P 29A 30P",
+  "2025-08": "1A 2A 8P 11P 18P 19A 22P 25P 30P",
+  "2025-09": "4P 8P 9P 11P 12P 13P 18P 20P 25P 29P",
+  "2025-10": "3P 7P 9P 13P 14P 15P 17P 18P 21P 24A 30P",
+  "2025-11": "7A 8P 10P 11P 13A 15P 18P 19P 21P 25P 26P 28P",
+  "2025-12": "5P 11P 12A 16P 18P 20A 29P 30A",
+  "2026-06": "2A 6P 11P 18P 23P 25P 26P 27P",
+  "2026-07": "1P 2A 6P 8P 14P 18P 20P 22A 28P",
+  "2026-08": "1A 4P 8P 10P 12P 13P 25A 26A 28P 29P",
+  "2026-09": "2P 3P 9P 10P 12P 17P 18P 21P 23P 24P 28P",
+  "2026-10": "1A 5P 6P 7P 9P 12P 15P 22P 24P 27P 28P 31P",
+  "2026-11": "3P 4P 5A 10P 12A 13P 20P 21P",
+  "2026-12": "1A 5A 7A 8P 11P 12P 14P 15P 16P"
+ },
+ "SIM005": {
+  "2026-01": "2P 5P 7P 12A 15P 16P 17P 22P",
+  "2026-02": "3A 5A 7P 11P 16P 18P 23P 27P 28P",
+  "2026-03": "2P 3P 4P 11P 12A 13P 14A 19A 24P 25P",
+  "2026-04": "1P 2P 3P 8P 15P 21P 22P 23P 24P 28P 30P",
+  "2026-05": "1P 7P 8P 9P 11P 12P 14P 15P 18P 20P 23P 26A",
+  "2025-06": "6P 9P 11P 17A 19P 24P 25P 27A",
+  "2025-07": "1P 4P 5P 9A 16P 23P 26A 29A 30P",
+  "2025-08": "1P 2P 6P 8P 11P 18P 19P 22P 25P 30P",
+  "2025-09": "4P 8P 9A 11P 12P 13P 17P 18P 20P 25P 29P",
+  "2025-10": "3P 7P 9P 13P 14P 15P 17P 18P 21A 24P 27A 30P",
+  "2025-11": "7A 11A 15A 18P 19P 21P 25P 28P",
+  "2025-12": "5P 11P 12P 16P 18P 20P 25P 29P 30P",
+  "2026-06": "2A 3P 6P 11P 18A 23P 25P 26P 27P",
+  "2026-07": "1P 2A 6P 8A 14A 18P 20P 22P 28P 31P",
+  "2026-08": "1P 4P 6P 8P 10P 12P 13P 25P 26P 28P 29P",
+  "2026-09": "1P 2P 3P 9P 10P 12P 17P 18P 21P 23P 24A 28P",
+  "2026-10": "1P 5P 6P 9P 15P 22A 24A 31P",
+  "2026-11": "3P 4A 5A 10P 12P 13P 20P 21P 30A",
+  "2026-12": "1P 5P 7P 8P 10P 11P 12P 14P 15P 16P"
+ },
+ "SIM006": {
+  "2026-01": "2P 5P 7P 12A 15P 16A 17P 22P 28P",
+  "2026-02": "2P 3P 5P 7P 11P 16P 18P 23A 27A 28A",
+  "2026-03": "2P 3P 4P 11P 12P 13P 14P 19P 21P 24P 25P",
+  "2026-04": "1P 2P 3P 8P 9P 15P 21P 22P 23P 24A 28P 30P",
+  "2026-05": "7P 8P 9P 12P 14A 15A 18P 26P",
+  "2025-07": "1P 4P 5P 9P 16P 19P 23P 26P 29P 30P",
+  "2025-08": "1P 2P 6P 8P 11P 12A 18P 19P 22P 25P 30P",
+  "2025-09": "4P 8P 9P 11P 12P 13P 17P 18A 20P 23A 25P 29P",
+  "2025-10": "7P 9A 13P 14P 15P 17A 24A 30P",
+  "2025-11": "7P 11P 13P 15P 18P 19P 21P 25P 28P",
+  "2025-12": "3P 5P 11P 12P 16P 18P 20P 25P 29A 30P",
+  "2026-06": "2P 3A 6P 11P 18P 23P 24P 25P 26A 27A",
+  "2026-07": "1P 2P 6P 8P 14P 17P 18P 20P 22P 28P 31P",
+  "2026-08": "1P 4A 6P 8P 10P 12P 13P 25P 26P 28P 29P 31P",
+  "2026-09": "2P 3P 10P 12A 18P 21A 24P 28P",
+  "2026-10": "1A 5P 6P 9P 15P 22A 24P 28A 31P",
+  "2026-11": "2P 3P 4P 5P 10P 12P 13P 20P 21P 30P",
+  "2026-12": "1P 5P 7P 8P 9P 10P 11A 12P 14P 15P 16P"
+ },
+ "SIM007": {
+  "2026-01": "3P 5P 7A 10A 12P 14P 16P 17P 23P 27A",
+  "2026-02": "6P 7P 9P 12P 13P 14P 19P 24P 25P 26P 27P",
+  "2026-03": "2P 3P 4P 7P 16P 17P 18A 19P 21P 23P 26P 31P",
+  "2026-04": "3A 9P 10P 13P 15P 23P 27P 28A",
+  "2026-05": "4A 5P 6A 9P 16P 18A 27P 28P 29P",
+  "2025-06": "4P 7P 9P 11P 14P 16P 17P 21P 23P 24P",
+  "2025-07": "1P 4P 9P 17P 18P 21P 23A 24P 26P 28P 30P",
+  "2025-08": "5P 7P 16P 18P 19P 20A 22P 23P 25P 27P 28A 29P",
+  "2025-09": "1P 4P 8A 17A 20P 24P 25A 26P",
+  "2025-10": "2P 4P 10P 11P 13P 15P 17P 18P 29P",
+  "2025-11": "1A 3P 6P 10P 13P 20P 21P 27P 28P 29P",
+  "2025-12": "3P 6P 8P 9P 13P 16P 18P 19P 20A 23A 25P",
+  "2026-06": "1P 3P 9P 10P 13P 16P 18P 20P 23P 25P 30P",
+  "2026-07": "1P 2P 3P 8P 14P 17P 21P 22P 24P 25P 27P 28A",
+  "2026-08": "1P 3A 4P 13P 14P 24A 29P 31P",
+  "2026-09": "5P 7A 8P 12P 17A 21A 24P 26P 28P",
+  "2026-10": "3P 15P 17P 19P 20P 23P 26P 27P 30P 31P",
+  "2026-11": "5P 7P 10P 11P 12P 13P 16P 19P 24P 26A 28P",
+  "2026-12": "1P 2P 3P 4P 5P 7P 8P 9A 10P 11A 14P 15P"
+ },
+ "SIM008": {
+  "2026-01": "3P 5P 7P 10P 12P 14P 16P 17P 23P 26P 27P",
+  "2026-02": "6P 7P 9P 12P 13P 14P 19P 21P 24P 25A 26P 27P",
+  "2026-03": "2P 3P 7P 16P 21A 23P 26P 31A",
+  "2026-04": "3A 9P 10P 13P 15A 21P 23A 27P 28P",
+  "2026-05": "4P 5P 6P 9P 11P 16P 18P 27P 28P 29P",
+  "2025-06": "4P 7P 9P 11P 14P 16P 17P 21P 23A 24P 25P",
+  "2025-07": "1P 2P 4P 9P 17P 18P 21P 23P 24A 26P 28A 30P",
+  "2025-08": "5A 7P 18P 20P 23P 25A 28P 29A",
+  "2025-09": "1P 4P 8P 17P 20P 22P 24P 25P 26P",
+  "2025-10": "2P 4P 10P 11P 13P 15P 17P 18A 20P 29P",
+  "2025-11": "1A 3P 6P 10P 13A 15P 20P 21P 27P 28P 29P",
+  "2025-12": "3P 6A 8P 9P 13A 16P 18P 19P 20P 22P 23A 25P",
+  "2026-06": "1P 3P 9P 10P 13A 16P 18P 20P 22P 23P 25P 30P",
+  "2026-07": "2P 3A 8P 17P 22P 24P 25P 28A",
+  "2026-08": "1A 3P 4P 13P 14A 24P 28A 29P 31P",
+  "2026-09": "1P 5P 7P 8P 12P 17P 21P 24P 26P 28P",
+  "2026-10": "3P 15P 17P 19P 20A 23P 24P 26P 27P 30P 31P",
+  "2026-11": "2P 5P 7P 10P 11A 12P 13P 16P 19P 24A 26P 28P",
+  "2026-12": "1P 2A 4A 7P 8P 9A 11P 15P"
+ },
+ "SIM009": {
+  "2026-01": "2P 5P 8P 10A 12P 14P 19P 21P 22P 23P 27P 28P",
+  "2026-02": "2A 3P 10A 11P 16P 18P 20P 21P",
+  "2026-03": "10A 11A 14P 17P 23A 24P 26P 28P 30P",
+  "2026-04": "2P 3P 6P 7P 8P 11P 15P 24P 29P 30P",
+  "2026-05": "1P 4A 8P 12P 13P 15P 16P 20P 23P 25P 30P",
+  "2025-09": "1P 2P 8P 9P 10P 15P 16A 18P 22P 26P",
+  "2025-10": "1P 4A 6P 7P 8P 14P 20P 21P 23A 24P 25P",
+  "2025-11": "1P 3A 5A 6P 12A 13P 14P 17P 21P 22P 24P 27P",
+  "2025-12": "4P 6P 13P 22P 23P 24P 25P 31P",
+  "2026-06": "4P 8P 9P 11A 18P 22P 23A 25P",
+  "2026-07": "2A 3P 10A 13A 14P 16P 17P 22P 28P",
+  "2026-08": "1P 5P 6P 11P 12P 13P 18P 22P 25P 31P",
+  "2026-09": "1P 2P 3P 4P 8P 11P 14P 18P 23A 26P 28P",
+  "2026-10": "3P 5P 7P 8P 9P 13P 14P 15P 16A 24P 30A 31P",
+  "2026-11": "2A 3A 13P 17P 19P 25P 27A 30P",
+  "2026-12": "2P 4P 5P 7P 8P 9P 10P 15P 16P"
+ },
+ "SIM010": {
+  "2026-01": "2A 8P 10P 14P 19A 21P 23P 27P",
+  "2026-02": "2A 3P 6P 10P 11A 16A 18P 20P 21P",
+  "2026-03": "10P 11P 13P 14P 17P 23P 24P 26P 28P 30P",
+  "2026-04": "2P 3P 6P 7P 8A 11P 14P 15P 24P 29P 30P",
+  "2026-05": "1P 4P 8P 12P 13A 15P 16P 19P 20P 23A 25P 30P",
+  "2025-07": "5P 8P 12P 14P 22P 23P 24P 30P 31P",
+  "2025-08": "4P 8P 9P 11P 18P 19P 20P 22P 28A 30P",
+  "2025-09": "1P 2P 8P 9A 10P 15P 16P 18P 22A 26P 29P",
+  "2025-10": "1A 4P 6P 7P 8A 11A 14P 20P 21P 23P 24P 25P",
+  "2025-11": "1P 5P 12P 13P 14P 21P 22P 24P",
+  "2025-12": "4P 6P 13P 16P 22P 23A 24P 25P 31P",
+  "2026-06": "4P 8A 9A 11P 16A 18P 22P 23P 25P",
+  "2026-07": "2P 3P 10P 13P 14P 16P 17P 20P 22P 28P",
+  "2026-08": "1P 5P 6P 8P 11P 12A 13P 18P 22P 25P 31P",
+  "2026-09": "1A 2P 3P 4P 8P 10P 11P 14P 18P 23A 26P 28P",
+  "2026-10": "3P 5P 7A 13P 14A 24P 30P 31A",
+  "2026-11": "2P 3P 13P 14P 17P 19P 25P 27P 30P",
+  "2026-12": "2P 4P 5P 7P 8P 9P 10P 14P 15A 16P"
+ }
+};
+
+// Monthly rows [uid, academicYear, month, conducted, attended, percentage] are derived from the dates.
+const ACADEMIC_YEARS = ["2025-26", "2026-27"];
+
+// June to December fall in the first calendar year, January to May in the second.
+function monthKey(year, monthIndex) {
+  const calendarYear = Number(year.slice(0, 4)) + (monthIndex < 5 ? 1 : 0);
+  return `${calendarYear}-${String(monthIndex + 1).padStart(2, "0")}`;
+}
+
+function sessionsFor(uid, key) {
+  const text = (attendanceDates[uid] || {})[key];
+  return text ? text.split(" ").map(s => ({ day: Number(s.slice(0, -1)), present: s.slice(-1) === "P" })) : [];
+}
+
+const attendanceRecords = Object.keys(attendanceDates).flatMap(uid =>
+  ACADEMIC_YEARS.flatMap(year => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((month, i) => {
+    const sessions = sessionsFor(uid, monthKey(year, i));
+    if (!sessions.length) return [uid, year, month, null, null, null];
+    const attended = sessions.filter(s => s.present).length;
+    return [uid, year, month, sessions.length, attended, Math.round(attended / sessions.length * 1000) / 10];
+  })));
 
 /* ============================================================
    Directory (existing behaviour preserved)
@@ -850,6 +837,32 @@ function renderYearSummary(rows) {
     </div>`;
 }
 
+function renderMonthDetail(uid, year, month) {
+  const index = MONTH_ORDER.indexOf(month);
+  const key = monthKey(year, index);
+  const calendarYear = Number(key.slice(0, 4));
+  const sessions = sessionsFor(uid, key);
+  const attended = sessions.filter(s => s.present).length;
+  const body = !sessions.length
+    ? `<div class="year-empty" role="status">No attendance records for ${month} ${calendarYear}.</div>`
+    : `<p class="month-total">Present ${attended} of ${sessions.length} recorded sessions (${Math.round(attended / sessions.length * 1000) / 10}%)</p>
+      <div class="table-scroll">
+        <table class="data-table date-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Day</th><th scope="col">Attendance</th></tr></thead>
+          <tbody>${sessions.map(s => {
+            const weekday = new Date(calendarYear, index, s.day).toLocaleDateString("en-GB", { weekday: "long" });
+            return `<tr><td>${String(s.day).padStart(2, "0")} ${month.slice(0, 3)} ${calendarYear}</td><td>${weekday}</td>
+              <td><span class="status ${s.present ? "present" : "absent"}">${s.present ? "Present" : "Absent"}</span></td></tr>`;
+          }).join("")}</tbody>
+        </table>
+      </div>`;
+  return `
+    <button type="button" class="back-button" data-month-back>← Back to monthly view</button>
+    <h4 class="month-title" tabindex="-1">${month} ${calendarYear} – Attendance Details</h4>
+    ${body}
+    <p class="scale-note">Dates and statuses are fictional prototype data, not actual SparkL attendance records.</p>`;
+}
+
 function renderAttendance(records, year) {
   const rows = records.attendance
     .filter(r => r.year === year)
@@ -859,14 +872,15 @@ function renderAttendance(records, year) {
     <div class="panel-card">
       <h3 class="panel-title">Attendance <span class="year-badge">${escapeHTML(year)}</span></h3>
       ${renderYearSummary(rows)}
-      <div class="table-scroll">
+      ${profileState.month ? renderMonthDetail(profileState.uid, year, profileState.month) : `
+      <p class="month-hint">Select a month to see its dates.</p>      <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sessions conducted</th><th scope="col" class="num">Sessions attended</th><th scope="col">Attendance %</th></tr></thead>
           <tbody>
             ${rows.map(r => {
               const pct = isBlank(r.percentage) ? null : Number(r.percentage);
               return `<tr>
-                <td>${valueOrNA(r.month)}</td>
+                <td><button type="button" class="month-button" data-month="${r.month}">${r.month} <span aria-hidden="true">›</span></button></td>
                 <td class="num">${valueOrNA(r.conducted)}</td>
                 <td class="num">${valueOrNA(r.attended)}</td>
                 <td>${pct === null || isNaN(pct) ? `<span class="na">${NOT_AVAILABLE}</span>` :
@@ -876,7 +890,7 @@ function renderAttendance(records, year) {
           </tbody>
         </table>
       </div>
-      <p class="scale-note">Monthly sample values are illustrative; the attendance formula and entry rules still need confirmation from SparkL.</p>
+      <p class="scale-note">Figures are calculated from fictional date-wise records. “Not Available” means no records for that month. Attendance rules still need confirmation from SparkL.</p>`}
     </div>`;
 }
 
@@ -957,27 +971,63 @@ function renderHistory(records, years) {
     <p class="scale-note">Each academic year is shown separately; no figures are combined across years. Session totals are simple sums of the monthly records within that year.</p>`;
 }
 
-function renderFeedback(uid) {
-  const observations = feedbackRecords[uid] || [];
+// category -> criteria, per card. A criterion with no stored observation shows a placeholder.
+const FEEDBACK_LAYOUT = (() => {
+  const language = { "Language Proficiency": ["Language Proficiency", "Vocabulary", "Ability to Make Sentences", "Ability to Converse"], "Comprehension": ["Comprehension"] };
+  return [
+    { heading: "General Observation Feedback", cards: [
+      { title: "General Development", source: "General Development", categories: { "General Development": ["Sitting Tolerance", "Ability to Focus in Class", "Hygiene"] } },
+      { title: "Behaviour", source: "General Development", categories: { "Behaviour": ["Behaviour"] } },
+      { title: "Memory", source: "General Development", categories: { "Memory": ["Working Memory", "Short-term Memory", "Long-term Memory"] } }
+    ] },
+    { heading: "Subject-wise Feedback", cards: [
+      { title: "Kannada", source: "Kannada", categories: language },
+      { title: "English", source: "English", categories: language },
+      { title: "Mathematics", source: "Maths", categories: { "Conceptual Understanding": ["Conceptual Understanding", "Concrete Level Understanding", "Semi-concrete Level Understanding", "Abstract Level Understanding", "Ability to Understand Concepts", "Ability to Apply Concepts"] } }
+    ] }
+  ];
+})();
+
+// One record per student criterion: { category, subject, criterion, observation, date }.
+function getFeedback(uid) {
+  const stored = feedbackRecords[uid] || [];
+  const found = new Map();
   let index = 0;
-  const sections = FEEDBACK_CRITERIA.map(group => `
-    <section class="panel-card feedback-card">
-      <h4 class="panel-title">${escapeHTML(group.category)}</h4>
-      <dl class="feedback-list">
-        ${group.criteria.map(name => `
-          <div><dt>${escapeHTML(name)}</dt><dd>${valueOrNA(observations[index++])}</dd></div>`).join("")}
-      </dl>
-    </section>`).join("");
+  FEEDBACK_CRITERIA.forEach(group => group.criteria.forEach(name => found.set(`${group.category}|${name}`, stored[index++])));
+  return FEEDBACK_LAYOUT.flatMap(part => part.cards.flatMap(card =>
+    Object.entries(card.categories).flatMap(([category, criteria]) => criteria.map(criterion => ({
+      category, subject: card.title, criterion,
+      observation: found.get(`${card.source}|${criterion}`) || null,
+      date: null // the supplied records hold no observation dates
+    })))));
+}
+
+function renderFeedback(uid) {
+  const records = getFeedback(uid);
+  const item = r => `<div><dt>${escapeHTML(r.criterion)}</dt><dd>${r.observation
+    ? escapeHTML(r.observation)
+    : `<span class="na">Placeholder – no observation recorded</span>`}${r.date ? `<small>${escapeHTML(r.date)}</small>` : ""}</dd></div>`;
   return `
     <div class="feedback-disclaimer" role="note">
       <strong>SIMULATED FEEDBACK – NOT ACTUAL SPARKL OBSERVATIONS</strong>
       <p>The observations shown are fictional sample data created only for prototype demonstration. They do not represent actual observations or assessments by SparkL educators.</p>
+      <p>Observation dates: not recorded.</p>
     </div>
-    <div class="feedback-grid">${sections}</div>`;
+    ${FEEDBACK_LAYOUT.map(part => `
+      <h3 class="feedback-heading">${part.heading}</h3>
+      <div class="feedback-grid">${part.cards.map(card => `
+        <section class="panel-card feedback-card">
+          <h4 class="panel-title">${card.title}</h4>
+          ${Object.keys(card.categories).map(category => `
+            ${category === card.title ? "" : `<h5 class="feedback-category">${category}</h5>`}
+            <dl class="feedback-list">${records.filter(r => r.subject === card.title && r.category === category).map(item).join("")}</dl>`).join("")}
+        </section>`).join("")}
+      </div>`).join("")}`;
 }
 
 /* ---- Profile shell ---- */
 function renderProfile() {
+  if (profileState.section !== "attendance") profileState.month = null;
   const student = students.find(s => s.uid === profileState.uid);
   const records = getStudentRecords(student.uid);
   const years = getAcademicYears(records);
@@ -1057,6 +1107,7 @@ function showProfile(uid) {
     profileState.uid = uid;
     profileState.section = "personal";
     profileState.year = null;
+    profileState.month = null;
   }
   showPortal();
   directoryView.hidden = true;
@@ -1128,3 +1179,17 @@ window.addEventListener("hashchange", route);
 // Initial render: directory with all ten records, or a profile if opened via link.
 filterStudents();
 route();
+
+/* ---- Month drill-down ---- */
+document.getElementById("profilePanel").addEventListener("click", event => {
+  const open = event.target.closest("[data-month]");
+  if (!open && !event.target.closest("[data-month-back]")) return;
+  const previous = profileState.month;
+  profileState.month = open ? open.dataset.month : null;
+  renderProfile();
+  const target = document.querySelector(open ? ".month-title" : `[data-month="${previous}"]`);
+  if (target) target.focus();
+});
+document.getElementById("yearTabs").addEventListener("click", () => {
+  if (profileState.month) { profileState.month = null; renderProfile(); }
+}, true);
