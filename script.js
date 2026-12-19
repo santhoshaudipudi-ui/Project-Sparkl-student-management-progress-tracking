@@ -1,7 +1,7 @@
 // Project SparkL — simulated student records sourced from the supplied workbook
 // (Milestone_2_Task_2_Subtask_1.xlsx). All records are fictional.
 // familyBackground is null because the workbook has no such column.
-const students = [
+let students = [
   {"uid": "SIM001", "name": "Aarav Kumar", "centre": "Centre 1", "motherTongue": "Kannada", "schoolGrade": "Class 4", "gender": "Male", "dateOfBirth": "2015-04-12", "schoolName": "Government Primary School", "medium": "Kannada", "enrolmentMonth": "2025-06", "exitMonth": null, "familyBackground": null},
   {"uid": "SIM002", "name": "Ananya Rao", "centre": "Centre 1", "motherTongue": "Telugu", "schoolGrade": "Class 5", "gender": "Female", "dateOfBirth": "2014-11-03", "schoolName": "Government Primary School", "medium": "Kannada", "enrolmentMonth": "2024-07", "exitMonth": null, "familyBackground": null},
   {"uid": "SIM003", "name": "Ishaan Patel", "centre": "Centre 1", "motherTongue": "Hindi", "schoolGrade": "Class 3", "gender": "Male", "dateOfBirth": "2016-02-21", "schoolName": "Local Public School", "medium": "English", "enrolmentMonth": "2025-08", "exitMonth": null, "familyBackground": null},
@@ -13,6 +13,46 @@ const students = [
   {"uid": "SIM009", "name": "Reyansh Gowda", "centre": "Centre 4", "motherTongue": "Kannada", "schoolGrade": "Class 3", "gender": "Male", "dateOfBirth": "2016-07-11", "schoolName": "Government Primary School", "medium": "Kannada", "enrolmentMonth": "2025-09", "exitMonth": null, "familyBackground": null},
   {"uid": "SIM010", "name": "Aadhya Sharma", "centre": "Centre 4", "motherTongue": "Hindi", "schoolGrade": "Class 4", "gender": "Female", "dateOfBirth": "2015-12-05", "schoolName": "Community School", "medium": "Hindi", "enrolmentMonth": "2025-07", "exitMonth": null, "familyBackground": null}
 ];
+
+// Additional students created through the prototype are persisted separately from the
+// original simulated workbook records. Their related records use the generated UID.
+const STUDENT_STORAGE_KEY = "sparkl_registered_students_v1";
+const CENTRE_CODES = {
+  "Snehghar Home": "SH",
+  "Shankara Build Pro Boys Home": "SB",
+  "Lakshya Udaan Home": "LU",
+  "Champion Boys Home": "CB",
+  "Rainbow Home for Girls": "RH",
+  "Free Basics Girls Home": "FB"
+};
+const CENTRE_NAMES = Object.keys(CENTRE_CODES);
+function loadRegisteredStudents() {
+  try {
+    const raw = localStorage.getItem(STUDENT_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(s =>
+      s && typeof s.uid === "string" && typeof s.name === "string" &&
+      CENTRE_NAMES.includes(s.centre) && !students.some(existing => existing.uid === s.uid)
+    ) : [];
+  } catch { return []; }
+}
+function persistRegisteredStudents() {
+  try { localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(students.filter(s => s.isNewStudent))); return true; }
+  catch { showToast("Could not save the new student in browser storage.", true); return false; }
+}
+students.push(...loadRegisteredStudents());
+
+function generateStudentUID(centre, enrolmentMonth) {
+  const code = CENTRE_CODES[centre];
+  const year = String(enrolmentMonth).slice(2, 4);
+  const prefix = year + code;
+  let max = 0;
+  students.forEach(student => {
+    const match = new RegExp("^" + prefix + "(\\d{3})C?$").exec(student.uid || "");
+    if (match) max = Math.max(max, Number(match[1]));
+  });
+  return prefix + String(max + 1).padStart(3, "0");
+}
 
 // Row layouts mirror the workbook sheets. Every row is linked to a student by UID.
 // My Class: [uid, academicYear, subject, startingLevel, endingLevel]
@@ -718,14 +758,9 @@ const NOT_AVAILABLE = "Not Available";
 const NO_YEAR_RECORDS = "No records available for this academic year";
 const SUBJECT_ORDER = ["Kannada", "English", "Mathematics"];
 const LEVEL_OPTIONS = ["Level A", "Level B", "Level C"];
-const OBSERVATION_CATEGORIES = [
-  "General Development",
-  "Behaviour",
-  "Memory",
-  "Language Proficiency",
-  "Comprehension",
-  "Conceptual Understanding"
-];
+const OBSERVATION_CATEGORIES = [...new Set(FEEDBACK_LAYOUT.flatMap(part =>
+  part.cards.flatMap(card => Object.keys(card.categories))
+))];
 const STORAGE_KEY_V1 = "sparkl_student_portal_crud_v1";
 const STORAGE_KEY = "sparkl_student_portal_crud_v2";
 const MEDIA_DB_NAME = "sparkl_journey_media_v1";
@@ -747,25 +782,35 @@ const SECTIONS = [
   { id: "history",    label: "My Journey",       usesYear: true  }
 ];
 
-// Existing Feedback card & category layout (source of truth for both display and Add Observation validation).
-const FEEDBACK_LAYOUT = (() => {
-  const language = {
-    "Language Proficiency": ["Language Proficiency", "Vocabulary", "Ability to Make Sentences", "Ability to Converse"],
-    "Comprehension": ["Comprehension"]
-  };
-  return [
-    { heading: "General Observation Feedback", cards: [
-      { title: "General Development", source: "General Development", isSubject: false, categories: { "General Development": ["Sitting Tolerance", "Ability to Focus in Class", "Hygiene"] } },
-      { title: "Behaviour", source: "General Development", isSubject: false, categories: { "Behaviour": ["Behaviour"] } },
-      { title: "Memory", source: "General Development", isSubject: false, categories: { "Memory": ["Working Memory", "Short-term Memory", "Long-term Memory"] } }
-    ] },
-    { heading: "Subject-wise Feedback", cards: [
-      { title: "Kannada", source: "Kannada", isSubject: true, categories: language },
-      { title: "English", source: "English", isSubject: true, categories: language },
-      { title: "Mathematics", source: "Maths", isSubject: true, categories: { "Conceptual Understanding": ["Conceptual Understanding", "Concrete Level Understanding", "Semi-concrete Level Understanding", "Abstract Level Understanding", "Ability to Understand Concepts", "Ability to Apply Concepts"] } }
-    ] }
-  ];
-})();
+// Four required feedback cards. Each listed criterion is a subcategory within its card.
+const FEEDBACK_LAYOUT = [
+  { heading: "Educator Feedback", cards: [
+    { title: "General Development", source: "General Development", isSubject: false, categories: {
+      "Sitting Tolerance": ["Sitting Tolerance"],
+      "Ability to Focus in Class": ["Ability to Focus in Class"],
+      "Working Memory": ["Working Memory"],
+      "Short-term Memory": ["Short-term Memory"],
+      "Long-term Memory": ["Long-term Memory"],
+      "Hygiene": ["Hygiene"],
+      "Behaviour": ["Behaviour"]
+    } },
+    { title: "Kannada", source: "Kannada", isSubject: true, categories: {
+      "Vocabulary": ["Vocabulary"], "Comprehension": ["Comprehension"],
+      "Ability to Make Sentences": ["Ability to Make Sentences"], "Ability to Converse": ["Ability to Converse"]
+    } },
+    { title: "Mathematics", source: "Maths", isSubject: true, categories: {
+      "Concrete Level Understanding": ["Concrete Level Understanding"],
+      "Semi-concrete Level Understanding": ["Semi-concrete Level Understanding"],
+      "Abstract Level Understanding": ["Abstract Level Understanding"],
+      "Ability to Understand Concepts": ["Ability to Understand Concepts"],
+      "Ability to Apply Concepts": ["Ability to Apply Concepts"]
+    } },
+    { title: "English", source: "English", isSubject: true, categories: {
+      "Vocabulary": ["Vocabulary"], "Comprehension": ["Comprehension"],
+      "Ability to Make Sentences": ["Ability to Make Sentences"], "Ability to Converse": ["Ability to Converse"]
+    } }
+  ] }
+];
 
 // Derive valid category -> card/subject combinations directly from FEEDBACK_LAYOUT.
 const OBSERVATION_TARGETS = (() => {
@@ -2314,11 +2359,74 @@ function handleAction(action, id) {
   }
 }
 
+function openAddStudentForm() {
+  const centreOptions = CENTRE_NAMES.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
+  const today = todayISO();
+  const month = today.slice(0, 7);
+  openModal("Register New Student", `
+    <form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">All required student details must be entered. A unique UID is generated automatically from enrolment year and centre.</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <h3 class="form-section-title">Basic Information</h3>
+      <div class="form-row">
+        <div class="form-group"><label for="newStudentName">Student Name *</label><input id="newStudentName" name="studentName" required maxlength="120"></div>
+        <div class="form-group"><label for="newStudentDOB">Date of Birth *</label><input id="newStudentDOB" name="dateOfBirth" type="date" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="newStudentGender">Gender *</label><select id="newStudentGender" name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="form-group"><label for="newStudentMotherTongue">Mother Tongue *</label><input id="newStudentMotherTongue" name="motherTongue" required maxlength="60"></div>
+      </div>
+      <h3 class="form-section-title">Centre &amp; Enrolment Details</h3>
+      <div class="form-row">
+        <div class="form-group"><label for="newStudentCentre">Centre *</label><select id="newStudentCentre" name="centre" required><option value="">Select centre</option>${centreOptions}</select></div>
+        <div class="form-group"><label for="newStudentEnrolment">Enrolment Month *</label><input id="newStudentEnrolment" name="enrolmentMonth" type="month" required value="${month}"></div>
+      </div>
+      <div class="form-group"><label for="newStudentExit">Exit Month (optional)</label><input id="newStudentExit" name="exitMonth" type="month"></div>
+      <h3 class="form-section-title">School Information</h3>
+      <div class="form-row">
+        <div class="form-group"><label for="newStudentSchool">School Name *</label><input id="newStudentSchool" name="schoolName" required maxlength="160"></div>
+        <div class="form-group"><label for="newStudentGrade">School Grade *</label><input id="newStudentGrade" name="schoolGrade" required maxlength="40" placeholder="e.g. Class 5"></div>
+      </div>
+      <div class="form-group"><label for="newStudentMedium">Medium of Instruction *</label><input id="newStudentMedium" name="medium" required maxlength="60"></div>
+      <h3 class="form-section-title">Additional Information</h3>
+      <div class="form-group"><label for="newStudentFamily">Family Background (optional)</label><textarea id="newStudentFamily" name="familyBackground" maxlength="2000"></textarea></div>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-modal-cancel>Cancel</button><button type="submit" class="primary-button">Register Student</button></div>
+    </form>`, { entity: "student", mode: "add" }, true);
+}
+
 function handleModalSubmit(form) {
   if (!modalState || isSavingModal) return;
+  const { entity, mode, id } = modalState;
+  if (entity === "student") {
+    const name = form.elements.studentName.value.trim();
+    const dateOfBirth = form.elements.dateOfBirth.value;
+    const gender = form.elements.gender.value;
+    const motherTongue = form.elements.motherTongue.value.trim();
+    const centre = form.elements.centre.value;
+    const enrolmentMonth = form.elements.enrolmentMonth.value;
+    const exitMonth = form.elements.exitMonth.value || null;
+    const schoolName = form.elements.schoolName.value.trim();
+    const schoolGrade = form.elements.schoolGrade.value.trim();
+    const medium = form.elements.medium.value.trim();
+    const familyBackground = form.elements.familyBackground.value.trim() || null;
+    if (!name || !isValidISODate(dateOfBirth) || !gender || !motherTongue || !CENTRE_NAMES.includes(centre) ||
+        !/^\\d{4}-\\d{2}$/.test(enrolmentMonth) || !schoolName || !schoolGrade || !medium) {
+      return showFormError("Complete all required fields with valid values.");
+    }
+    if (exitMonth && !/^\\d{4}-\\d{2}$/.test(exitMonth)) return showFormError("Enter a valid exit month.");
+    const uid = generateStudentUID(centre, enrolmentMonth);
+    if (students.some(st => st.uid === uid)) return showFormError("A student with this generated UID already exists. Check the enrolment details.");
+    const student = { uid, name, centre, motherTongue, schoolGrade, gender, dateOfBirth, schoolName, medium, enrolmentMonth, exitMonth, familyBackground, isNewStudent: true };
+    students.push(student);
+    if (!persistRegisteredStudents()) { students = students.filter(st => st !== student); return; }
+    closeModal();
+    populateCentreFilter();
+    filterStudents();
+    showToast(`Student registered. UID: ${uid}`);
+    return;
+  }
   const uid = profileState.uid;
   if (!uid) return;
-  const { entity, mode, id } = modalState;
 
   if (entity === "level") {
     const year = readYearFromForm(form);
@@ -2557,6 +2665,8 @@ function handleConfirmedDelete() {
 }
 
 /* ---- Events ---- */
+document.getElementById("addStudentButton").addEventListener("click", openAddStudentForm);
+
 studentRows.addEventListener("click", event => {
   if (event.target.closest("a")) return; // the link's own hash change handles navigation
   const row = event.target.closest("tr[data-uid]");
