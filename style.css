@@ -166,3 +166,150 @@ a.back-button{text-decoration:none}
 .feedback-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .feedback-category{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#718087}
 @media(max-width:1100px){.feedback-grid{grid-template-columns:1fr}}
+
+/* ===== CRUD actions, Educator Observations, Modal & Toast ===== */
+.panel-header-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin-bottom:16px}
+.panel-header-row .panel-title{margin-bottom:0}
+.section-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin-bottom:16px}
+.section-toolbar-copy{min-width:0}
+.section-toolbar-copy h3{margin:0 0 3px;font:700 17px 'Manrope',sans-serif;letter-spacing:-.2px;color:var(--ink)}
+.section-toolbar-copy p{margin:0;font-size:12px;color:var(--muted)}
+
+.crud-add-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--pink);color:#553b3d;font:700 12px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
+.crud-add-btn:hover{background:#c99597;transform:translateY(-1px)}
+.crud-add-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+.secondary-button{height:38px;padding:0 16px;border:1px solid #dce5e8;border-radius:8px;background:#fff;color:#4d5b61;font:700 12px 'DM Sans',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+.secondary-button:hover{background:#f3f6f7;border-color:#c6d3d7}
+.danger-button{height:38px;padding:0 16px;border:0;border-radius:8px;background:#c24b4b;color:#fff;font:700 12px 'DM Sans',sans-serif;cursor:pointer;transition:background .15s}
+.danger-button:hover{background:#a53c3c}
+
+.crud-add-btn:focus-visible,.secondary-button:focus-visible,.danger-button:focus-visible,.row-action:focus-visible,.modal-close:focus-visible,.form-group input:focus-visible,.form-group select:focus-visible,.form-group textarea:focus-visible,.journey-img-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.actions-col{width:1%;white-space:nowrap;text-align:right}
+.action-group{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;white-space:nowrap}
+.row-action{height:29px;padding:0 10px;border:1px solid #dce5e8;border-radius:6px;background:#fff;color:#4d5b61;font:700 11px 'DM Sans',sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.row-action-view:hover{background:var(--blue-soft);border-color:var(--blue);color:#1d6f82}
+.row-action-edit:hover{background:#fff8d9;border-color:#e5c548;color:#73611d}
+.row-action-delete{border-color:#efd3d3;color:#9b2c2c;background:#fffafa}
+.row-action-delete:hover{background:#fbe3e3;border-color:#df9c9c;color:#7e2020}
+.row-action-sm{height:25px;padding:0 8px;font-size:10.5px}
+
+/* Integrated observations inside existing Feedback category cards */
+.feedback-top-bar{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 18px;margin-bottom:16px}
+.feedback-top-bar .feedback-disclaimer{flex:1 1 320px;margin-bottom:0}
+.feedback-list .card-obs-wrap{padding:10px 0 6px;border-top:1px dashed #d5e2e6}
+.card-obs-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.card-obs-label{font-size:10px;font-weight:700;letter-spacing:.75px;text-transform:uppercase;color:#1d6f82}
+.card-obs-badge{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--blue-soft);color:#1d6f82;font-size:10px;font-weight:700}
+.card-obs-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.card-obs-item{padding:10px 11px;border:1px solid #d9eaef;border-left:3px solid var(--blue);border-radius:8px;background:#f7fcfd}
+.card-obs-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-bottom:5px}
+.card-obs-date{font-size:11px;font-weight:700;color:#4f646b;font-variant-numeric:tabular-nums}
+.card-obs-text{margin:0;font-size:12.5px;line-height:1.5;color:#2f3d44;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Attendance CRUD spacing */
+.month-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;margin-bottom:8px}
+.month-toolbar .back-button{margin-bottom:0}
+
+/* My Journey – Multimedia Learning Portfolio */
+.journey-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin-bottom:18px}
+.journey-filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:18px}
+.journey-count{font-size:12px;font-weight:600;color:#718087}
+.journey-timeline{position:relative;display:grid;gap:18px;padding-left:24px;margin:0}
+.journey-timeline::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:#dce7ea;border-radius:2px}
+.journey-card{position:relative;display:grid;grid-template-columns:minmax(220px,310px) minmax(0,1fr);gap:18px 22px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.journey-card::before{content:"";position:absolute;left:-23px;top:24px;width:12px;height:12px;border-radius:50%;background:var(--pink);border:2px solid #fff;box-shadow:0 0 0 2px var(--pink)}
+.journey-card.is-video::before{background:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.journey-media{position:relative;border-radius:10px;overflow:hidden;background:#f2f6f8;border:1px solid #e4ecef;display:grid;place-items:center;min-height:170px}
+.journey-img-btn{display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.journey-img{display:block;width:100%;height:210px;object-fit:cover;background:#eef3f5}
+.journey-video{display:block;width:100%;max-height:230px;background:#111a1e}
+.journey-media-fallback{padding:22px 14px;text-align:center;color:#6c7b82;font-size:12px;line-height:1.5}
+.journey-media-type{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.journey-type-photo{background:#f8eeee;color:#8f5a5e}
+.journey-type-video{background:var(--blue-soft);color:#1d6f82}
+.journey-body{display:flex;flex-direction:column;min-width:0}
+.journey-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
+.journey-meta-left{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.journey-date{font-size:12.5px;font-weight:700;color:#4f646b;font-variant-numeric:tabular-nums}
+.journey-caption{margin:0 0 12px;font-size:14px;line-height:1.6;color:#2f3d44;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.journey-file-info{margin:0 0 12px;font-size:11px;color:#8a969b;overflow-wrap:anywhere}
+.journey-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #eff2f3}
+
+.journey-snapshot{margin-top:22px;background:#fbfdfe;border-style:dashed}
+.journey-snapshot-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;font-size:12.5px;color:#526168}
+.journey-snapshot-links{display:flex;flex-wrap:wrap;gap:8px}
+.journey-snapshot-links .link-button{margin:0}
+
+.modal-media{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#111a1e;margin-bottom:14px}
+.modal-img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#f2f6f8;margin-bottom:14px}
+.file-current-box{padding:9px 12px;border:1px solid #dce5e8;border-radius:8px;background:#f8fbfc;font-size:12px;color:#4d5b61}
+.file-input{padding:7px 10px!important;height:auto!important}
+
+/* Remarks cell truncation-friendly wrapping */
+.remarks-table td.remarks{max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+.data-table .year-col{white-space:nowrap}
+
+/* Modal dialog */
+.modal-backdrop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(38,52,59,.45);backdrop-filter:blur(2px)}
+.modal-dialog{width:100%;max-width:540px;max-height:calc(100vh - 40px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(38,52,59,.2);animation:modalIn .16s ease-out}
+.modal-dialog.modal-wide{max-width:740px}
+@keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.modal-title{margin:0;font:700 17px 'Manrope',sans-serif;letter-spacing:-.2px;color:var(--ink)}
+.modal-close{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:8px;background:transparent;color:#718087;display:grid;place-items:center;cursor:pointer}
+.modal-close:hover{background:#f3f6f7;color:var(--ink)}
+.modal-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.modal-body{padding:20px 22px 22px}
+
+.crud-form{display:grid;gap:15px}
+.form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.form-group label{font-size:11px;font-weight:700;letter-spacing:.35px;color:#5f6c72;text-transform:uppercase}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 11px;border:1px solid #d5dfe3;border-radius:8px;background:#fbfdfe;color:var(--ink);font:500 13px 'DM Sans',sans-serif;outline:0;transition:border-color .15s,box-shadow .15s}
+.form-group input,.form-group select{height:40px}
+.form-group textarea{min-height:104px;resize:vertical;line-height:1.5}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#70cfe0;box-shadow:0 0 0 3px rgba(112,220,239,.18);background:#fff}
+.form-group [aria-invalid="true"]{border-color:#cf5858;background:#fffafa}
+.form-hint{margin:0;font-size:11px;color:#8a969b;line-height:1.5}
+.form-error{margin:0;padding:10px 12px;border:1px solid #f0baba;border-radius:8px;background:#fff3f3;color:#9b2c2c;font-size:12px;font-weight:600;line-height:1.45}
+.form-summary-box{padding:12px 14px;border:1px solid var(--line);border-left:4px solid #c24b4b;border-radius:8px;background:#fffafa;font-size:13px;line-height:1.55;color:#4d5b61}
+.form-summary-box strong{color:var(--ink)}
+.modal-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+
+.detail-list{margin:0;display:grid;gap:0}
+.detail-list div{padding:11px 0;border-bottom:1px solid #eff2f3}
+.detail-list div:first-child{padding-top:0}
+.detail-list div:last-child{border-bottom:0;padding-bottom:0}
+.detail-list dt{font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#8c999e;margin-bottom:4px}
+.detail-list dd{margin:0;font-size:13.5px;color:#35434a;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Toast notification */
+.toast{position:fixed;bottom:22px;right:22px;z-index:60;max-width:360px;padding:12px 16px;border-radius:10px;background:#26343b;color:#fff;font:600 12.5px 'DM Sans',sans-serif;box-shadow:0 10px 28px rgba(38,52,59,.22);border-left:4px solid #75c9a6}
+.toast.toast-error{border-left-color:#e06c6c}
+
+body.modal-open{overflow:hidden}
+
+@media(max-width:900px){
+  .journey-card{grid-template-columns:1fr}
+  .journey-img{height:auto;max-height:280px}
+}
+@media(max-width:650px){
+  .form-row{grid-template-columns:1fr}
+  .modal-backdrop{padding:12px}
+  .modal-header,.modal-body{padding-left:16px;padding-right:16px}
+  .toast{left:14px;right:14px;bottom:14px;max-width:none}
+  .action-group{gap:4px}
+  .row-action{padding:0 8px}
+  .journey-timeline{padding-left:18px}
+  .journey-card{padding:14px}
+  .journey-card::before{left:-17px}
+}
+
+/* My Journey: keep the selected academic year's student history above its media timeline. */
+.journey-year-history{margin-bottom:26px}
+.journey-history-card .mini-heading:first-of-type{margin-top:12px}
+.journey-history-card .journey-snapshot-links{margin-top:14px}
+.simulated-label{display:inline-flex;align-items:center;padding:5px 9px;border-radius:5px;background:#fff8d9;color:#88752e;font-size:10px;font-weight:700;letter-spacing:.45px}
+.journey-media-section{margin-top:4px}
