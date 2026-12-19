@@ -778,7 +778,7 @@ const SECTIONS = [
   { id: "myclass",    label: "My Class",         usesYear: true  },
   { id: "attendance", label: "Attendance",       usesYear: true  },
   { id: "results",    label: "View Result",      usesYear: true  },
-  { id: "feedback",   label: "Feedback",         usesYear: false },
+  { id: "feedback",   label: "Feedback",         usesYear: true  },
   { id: "history",    label: "My Journey",       usesYear: true  }
 ];
 
@@ -803,7 +803,8 @@ const FEEDBACK_LAYOUT = [
       "Semi-concrete Level Understanding": ["Semi-concrete Level Understanding"],
       "Abstract Level Understanding": ["Abstract Level Understanding"],
       "Ability to Understand Concepts": ["Ability to Understand Concepts"],
-      "Ability to Apply Concepts": ["Ability to Apply Concepts"]
+      "Ability to Apply Concepts": ["Ability to Apply Concepts"],
+      "Conceptual Understanding": ["Conceptual Understanding"]
     } },
     { title: "English", source: "English", isSubject: true, categories: {
       "Vocabulary": ["Vocabulary"], "Comprehension": ["Comprehension"],
@@ -1715,8 +1716,9 @@ function getFeedback(uid) {
     })))));
 }
 
-function renderCardObservations(uid, cardTitle, category) {
-  const entries = getObservationsForCardCategory(uid, cardTitle, category);
+function renderCardObservations(uid, cardTitle, category, year) {
+  const entries = getObservationsForCardCategory(uid, cardTitle, category)
+    .filter(o => !year || academicYearFromDate(o.date) === year);
   if (!entries.length) return "";
   return `
     <div class="card-obs-wrap">
@@ -1745,7 +1747,7 @@ function renderCardObservations(uid, cardTitle, category) {
     </div>`;
 }
 
-function renderFeedback(uid) {
+function renderFeedback(uid, year) {
   const records = getFeedback(uid);
   const item = r => `<div><dt>${escapeHTML(r.criterion)}</dt><dd>${r.observation
     ? escapeHTML(r.observation)
@@ -1754,10 +1756,11 @@ function renderFeedback(uid) {
     <div class="feedback-top-bar">
       <div class="feedback-disclaimer" role="note">
         <strong>SIMULATED FEEDBACK – NOT ACTUAL SPARKL OBSERVATIONS</strong>
-        <p>The baseline 20-criterion observations shown below are fictional sample data created only for prototype demonstration. Added dated educator observations appear directly inside their matching category cards and persist in this browser via localStorage.</p>
+        <p>The baseline criteria below are fictional sample data for prototype demonstration. Dated educator observations are filtered by the selected academic year and appear inside their matching card and subcategory. New entries persist in this browser via localStorage.</p>
       </div>
       ${addButtonHTML("add-observation", "Add Observation")}
     </div>
+    <p class="feedback-year-note">Showing educator observations for <strong>${escapeHTML(year || "all academic years")}</strong>. Academic years run from June to May.</p>
     ${FEEDBACK_LAYOUT.map(part => `
       <h3 class="feedback-heading">${part.heading}</h3>
       <div class="feedback-grid">${part.cards.map(card => `
@@ -1766,7 +1769,7 @@ function renderFeedback(uid) {
           ${Object.keys(card.categories).map(category => `
             ${category === card.title ? "" : `<h5 class="feedback-category">${category}</h5>`}
             <dl class="feedback-list">${records.filter(r => r.subject === card.title && r.category === category).map(item).join("")}</dl>
-            ${renderCardObservations(uid, card.title, category)}`).join("")}
+            ${renderCardObservations(uid, card.title, category, year)}`).join("")}
         </section>`).join("")}
       </div>`).join("")}`;
 }
@@ -1808,7 +1811,7 @@ function renderProfile() {
     case "attendance": panel.innerHTML = renderAttendance(records, profileState.year); break;
     case "results":    panel.innerHTML = renderResults(records, profileState.year); break;
     case "myclass":    panel.innerHTML = renderMyClass(records, profileState.year); break;
-    case "feedback":   panel.innerHTML = renderFeedback(student.uid); break;
+    case "feedback":   panel.innerHTML = renderFeedback(student.uid, profileState.year); break;
     case "history":
       panel.innerHTML = renderJourney(records, profileState.year);
       hydrateJourneyMedia(student.uid, profileState.year);
