@@ -2471,15 +2471,36 @@ function handleModalSubmit(form) {
     if (!isValidISODate(date)) return showFormError("Select a valid transfer date.");
     if (newCentre === student.centre) return showFormError("Choose a different centre.");
     const previousCentre = student.centre;
+    const previousUid = student.uid;
+    const originalUid = student.originalUid || previousUid;
+    const nextUid = previousUid.endsWith("C") ? previousUid : previousUid + "C";
+    // Keep every linked record attached after the UID changes.
+    ["learningLevels", "assessments", "attendance", "observations", "journeyEntries"].forEach(key => {
+      appData[key].forEach(record => { if (record.uid === previousUid) record.uid = nextUid; });
+    });
+    if (feedbackRecords[previousUid]) {
+      feedbackRecords[nextUid] = feedbackRecords[previousUid];
+      delete feedbackRecords[previousUid];
+    }
+    student.originalUid = originalUid;
+    student.uid = nextUid;
     student.centre = newCentre;
-    student.uid = student.uid.endsWith("C") ? student.uid : student.uid + "C";
     student.transferHistory = [...(student.transferHistory || []), { date, previousCentre, newCentre }];
+    if (!saveAppData()) {
+      ["learningLevels", "assessments", "attendance", "observations", "journeyEntries"].forEach(key => {
+        appData[key].forEach(record => { if (record.uid === nextUid) record.uid = previousUid; });
+      });
+      student.uid = previousUid;
+      student.centre = previousCentre;
+      return;
+    }
     try {
       const current = JSON.parse(localStorage.getItem(TRANSFER_STORAGE_KEY) || "[]");
-      const next = Array.isArray(current) ? current.filter(t => t.uid !== (student.originalUid || profileState.uid)) : [];
-      next.push({ uid: student.originalUid || profileState.uid, currentUid: student.uid, currentCentre: student.centre, history: student.transferHistory });
+      const next = Array.isArray(current) ? current.filter(t => t.uid !== originalUid) : [];
+      next.push({ uid: originalUid, currentUid: student.uid, currentCentre: student.centre, history: student.transferHistory });
       localStorage.setItem(TRANSFER_STORAGE_KEY, JSON.stringify(next));
-    } catch { return showFormError("Could not save the centre transfer in browser storage."); }
+    } catch { showToast("Centre updated, but transfer history could not be saved.", true); }
+    profileState.uid = student.uid;
     closeModal(); populateCentreFilter(); renderProfile(); filterStudents();
     showToast("Centre updated. Previous student records have been retained.");
     return;
