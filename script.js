@@ -670,6 +670,7 @@ const footerCount = document.getElementById("footerCount");
 
 const directoryView = document.getElementById("directoryView");
 const profileView = document.getElementById("profileView");
+const profileHeader = document.getElementById("profileHeader");
 
 function initials(name) {
   return name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
@@ -744,8 +745,7 @@ function showAllStudents() {
 }
 
 function populateCentreFilter() {
-  const centres = [...new Set(students.map(student => student.centre))]
-    .sort((a, b) => Number(a.match(/\d+/)?.[0]) - Number(b.match(/\d+/)?.[0]));
+  const centres = [...new Set([...CENTRE_NAMES, ...students.map(student => student.centre)])].sort();
 
   centreFilter.innerHTML = '<option value="">All Centres</option>' +
     centres.map(centre => `<option value="${escapeHTML(centre)}">${escapeHTML(centre)}</option>`).join("");
@@ -1004,6 +1004,10 @@ function deduplicateAttendance(items) {
   });
 }
 
+function remapStoredUIDs(list) {
+  return Array.isArray(list) ? list.map(item => ({ ...item, uid: remapUID(item.uid) })) : list;
+}
+
 function loadAppData() {
   const defaults = {
     learningLevels: seedLearningLevels(),
@@ -1019,23 +1023,23 @@ function loadAppData() {
       if (!parsed || typeof parsed !== "object") return defaults;
       return {
         learningLevels: Array.isArray(parsed.learningLevels)
-          ? ensureUniqueIds(parsed.learningLevels.filter(isValidLearningLevel), "lvl")
+          ? ensureUniqueIds(remapStoredUIDs(parsed.learningLevels).filter(isValidLearningLevel), "lvl")
           : defaults.learningLevels,
         assessments: Array.isArray(parsed.assessments)
-          ? ensureUniqueIds(parsed.assessments.filter(isValidAssessment).map(a => ({
+          ? ensureUniqueIds(remapStoredUIDs(parsed.assessments).filter(isValidAssessment).map(a => ({
               ...a,
               test: Number(a.test),
               remarks: a.remarks === null || a.remarks === undefined ? "" : String(a.remarks)
             })), "asm")
           : defaults.assessments,
         attendance: Array.isArray(parsed.attendance)
-          ? deduplicateAttendance(ensureUniqueIds(parsed.attendance.filter(isValidAttendanceEntry), "att"))
+          ? deduplicateAttendance(ensureUniqueIds(remapStoredUIDs(parsed.attendance).filter(isValidAttendanceEntry), "att"))
           : defaults.attendance,
         observations: Array.isArray(parsed.observations)
-          ? ensureUniqueIds(parsed.observations.map(normalizeObservation).filter(Boolean), "obs")
+          ? ensureUniqueIds(remapStoredUIDs(parsed.observations).map(normalizeObservation).filter(Boolean), "obs")
           : defaults.observations,
         journeyEntries: Array.isArray(parsed.journeyEntries)
-          ? ensureUniqueIds(parsed.journeyEntries.filter(isValidJourneyEntry), "jrn")
+          ? ensureUniqueIds(remapStoredUIDs(parsed.journeyEntries).filter(isValidJourneyEntry), "jrn")
           : defaults.journeyEntries
       };
     }
@@ -1079,6 +1083,49 @@ function saveAppData() {
   }
 }
 
+// Migrate the original SIM### sample identities to the agreed centre/year UID format.
+// All linked static records and browser-stored records are remapped together.
+const LEGACY_CENTRE_MAP = {
+  "Centre 1": "Snehghar Home",
+  "Centre 2": "Shankara Build Pro Boys Home",
+  "Centre 3": "Lakshya Udaan Home",
+  "Centre 4": "Champion Boys Home"
+};
+const LEGACY_UID_MAP = {};
+const legacySequences = {};
+students.forEach(student => {
+  if (!/^SIM\d+$/.test(student.uid)) return;
+  const centre = LEGACY_CENTRE_MAP[student.centre] || CENTRE_NAMES[0];
+  const year = String(student.enrolmentMonth || "2025-06").slice(2, 4);
+  const prefix = year + CENTRE_CODES[centre];
+  legacySequences[prefix] = (legacySequences[prefix] || 0) + 1;
+  LEGACY_UID_MAP[student.uid] = prefix + String(legacySequences[prefix]).padStart(3, "0");
+  student.uid = LEGACY_UID_MAP[student.uid];
+  student.centre = centre;
+});
+function remapUID(uid) { return LEGACY_UID_MAP[uid] || uid; }
+myClassRecords.forEach(row => { row[0] = remapUID(row[0]); });
+assessmentRecords.forEach(row => { row[0] = remapUID(row[0]); });
+const migratedAttendanceDates = {};
+Object.entries(attendanceDates).forEach(([uid, dates]) => { migratedAttendanceDates[remapUID(uid)] = dates; });
+Object.keys(attendanceDates).forEach(key => delete attendanceDates[key]);
+Object.assign(attendanceDates, migratedAttendanceDates);
+Object.keys(feedbackRecords).forEach(uid => {
+  const next = remapUID(uid);
+  if (next !== uid) { feedbackRecords[next] = feedbackRecords[uid]; delete feedbackRecords[uid]; }
+});
+const TRANSFER_STORAGE_KEY = "sparkl_student_centre_transfers_v1";
+try {
+  const savedTransfers = JSON.parse(localStorage.getItem(TRANSFER_STORAGE_KEY) || "[]");
+  if (Array.isArray(savedTransfers)) savedTransfers.forEach(t => {
+    const student = students.find(st => st.uid === t.uid);
+    if (student && CENTRE_NAMES.includes(t.currentCentre)) {
+      student.centre = t.currentCentre;
+      student.uid = t.currentUid || (student.uid.endsWith("C") ? student.uid : student.uid + "C");
+      student.transferHistory = Array.isArray(t.history) ? t.history : [];
+    }
+  });
+} catch { /* Ignore malformed optional transfer cache; core student records remain available. */ }
 const appData = loadAppData();
 
 /* ---- IndexedDB helper for My Journey media blobs ---- */
@@ -1742,6 +1789,7 @@ function renderProfile() {
         <span class="uid-pill">${escapeHTML(student.uid)}</span>
         <span class="centre-text"><span class="centre-mark"></span>${escapeHTML(student.centre)}</span>
         <span class="grade-pill">School grade: ${escapeHTML(student.schoolGrade)}</span>
+        <button type="button" class="row-action row-action-edit" data-profile-action="change-centre">Change Centre</button>
       </div>
     </div>
     <div class="data-tag"><span class="data-tag-dot"></span> Simulated data</div>`;
@@ -2394,9 +2442,45 @@ function openAddStudentForm() {
     </form>`, { entity: "student", mode: "add" }, true);
 }
 
+function openChangeCentreForm() {
+  const student = currentStudent();
+  if (!student) return;
+  const options = CENTRE_NAMES.map(c => `<option value="${escapeHTML(c)}"${c === student.centre ? " selected" : ""}>${escapeHTML(c)}</option>`).join("");
+  openModal("Change Student Centre", `
+    <form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> · Current centre: ${escapeHTML(student.centre)} · UID: ${escapeHTML(student.uid)}</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-group"><label for="transferCentre">New Centre</label><select id="transferCentre" name="newCentre" required>${options}</select></div>
+      <div class="form-group"><label for="transferDate">Transfer Date</label><input id="transferDate" name="transferDate" type="date" value="${todayISO()}" required></div>
+      <p class="form-hint">The UID will receive a C suffix on the first centre transfer. Existing attendance, assessments, feedback and journey records will remain linked to this student.</p>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-modal-cancel>Cancel</button><button type="submit" class="primary-button">Confirm Centre Change</button></div>
+    </form>`, { entity: "transfer", mode: "add" });
+}
+
 function handleModalSubmit(form) {
   if (!modalState || isSavingModal) return;
   const { entity, mode, id } = modalState;
+  if (entity === "transfer") {
+    const student = currentStudent();
+    const newCentre = form.elements.newCentre.value;
+    const date = form.elements.transferDate.value;
+    if (!student || !CENTRE_NAMES.includes(newCentre)) return showFormError("Select a valid centre.");
+    if (!isValidISODate(date)) return showFormError("Select a valid transfer date.");
+    if (newCentre === student.centre) return showFormError("Choose a different centre.");
+    const previousCentre = student.centre;
+    student.centre = newCentre;
+    student.uid = student.uid.endsWith("C") ? student.uid : student.uid + "C";
+    student.transferHistory = [...(student.transferHistory || []), { date, previousCentre, newCentre }];
+    try {
+      const current = JSON.parse(localStorage.getItem(TRANSFER_STORAGE_KEY) || "[]");
+      const next = Array.isArray(current) ? current.filter(t => t.uid !== (student.originalUid || profileState.uid)) : [];
+      next.push({ uid: student.originalUid || profileState.uid, currentUid: student.uid, currentCentre: student.centre, history: student.transferHistory });
+      localStorage.setItem(TRANSFER_STORAGE_KEY, JSON.stringify(next));
+    } catch { return showFormError("Could not save the centre transfer in browser storage."); }
+    closeModal(); populateCentreFilter(); renderProfile(); filterStudents();
+    showToast("Centre updated. Previous student records have been retained.");
+    return;
+  }
   if (entity === "student") {
     const name = form.elements.studentName.value.trim();
     const dateOfBirth = form.elements.dateOfBirth.value;
@@ -2666,6 +2750,9 @@ function handleConfirmedDelete() {
 
 /* ---- Events ---- */
 document.getElementById("addStudentButton").addEventListener("click", openAddStudentForm);
+profileHeader.addEventListener("click", event => {
+  if (event.target.closest('[data-profile-action="change-centre"]')) openChangeCentreForm();
+});
 
 studentRows.addEventListener("click", event => {
   if (event.target.closest("a")) return; // the link's own hash change handles navigation
