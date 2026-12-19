@@ -717,6 +717,26 @@ function populateCentreFilter() {
 const NOT_AVAILABLE = "Not Available";
 const NO_YEAR_RECORDS = "No records available for this academic year";
 const SUBJECT_ORDER = ["Kannada", "English", "Mathematics"];
+const LEVEL_OPTIONS = ["Level A", "Level B", "Level C"];
+const OBSERVATION_CATEGORIES = [
+  "General Development",
+  "Behaviour",
+  "Memory",
+  "Language Proficiency",
+  "Comprehension",
+  "Conceptual Understanding"
+];
+const STORAGE_KEY_V1 = "sparkl_student_portal_crud_v1";
+const STORAGE_KEY = "sparkl_student_portal_crud_v2";
+const MEDIA_DB_NAME = "sparkl_journey_media_v1";
+const MEDIA_STORE_NAME = "media";
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
+const PHOTO_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const PHOTO_EXTS = new Set(["jpg", "jpeg", "png", "webp"]);
+const VIDEO_MIMES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const VIDEO_EXTS = new Set(["mp4", "webm", "mov"]);
+
 const MONTH_ORDER = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const SECTIONS = [
   { id: "personal",   label: "Profile", usesYear: false },
@@ -724,27 +744,489 @@ const SECTIONS = [
   { id: "attendance", label: "Attendance",       usesYear: true  },
   { id: "results",    label: "View Result",      usesYear: true  },
   { id: "feedback",   label: "Feedback",         usesYear: false },
-  { id: "history",    label: "My Journey", usesYear: false }
+  { id: "history",    label: "My Journey",       usesYear: true  }
 ];
 
-const profileState = { uid: null, section: "personal", year: null };
+// Existing Feedback card & category layout (source of truth for both display and Add Observation validation).
+const FEEDBACK_LAYOUT = (() => {
+  const language = {
+    "Language Proficiency": ["Language Proficiency", "Vocabulary", "Ability to Make Sentences", "Ability to Converse"],
+    "Comprehension": ["Comprehension"]
+  };
+  return [
+    { heading: "General Observation Feedback", cards: [
+      { title: "General Development", source: "General Development", isSubject: false, categories: { "General Development": ["Sitting Tolerance", "Ability to Focus in Class", "Hygiene"] } },
+      { title: "Behaviour", source: "General Development", isSubject: false, categories: { "Behaviour": ["Behaviour"] } },
+      { title: "Memory", source: "General Development", isSubject: false, categories: { "Memory": ["Working Memory", "Short-term Memory", "Long-term Memory"] } }
+    ] },
+    { heading: "Subject-wise Feedback", cards: [
+      { title: "Kannada", source: "Kannada", isSubject: true, categories: language },
+      { title: "English", source: "English", isSubject: true, categories: language },
+      { title: "Mathematics", source: "Maths", isSubject: true, categories: { "Conceptual Understanding": ["Conceptual Understanding", "Concrete Level Understanding", "Semi-concrete Level Understanding", "Abstract Level Understanding", "Ability to Understand Concepts", "Ability to Apply Concepts"] } }
+    ] }
+  ];
+})();
 
-// Select one student's records from each sheet by UID, converted to objects.
-function getStudentRecords(uid) {
+// Derive valid category -> card/subject combinations directly from FEEDBACK_LAYOUT.
+const OBSERVATION_TARGETS = (() => {
+  const map = {};
+  FEEDBACK_LAYOUT.forEach(part => {
+    part.cards.forEach(card => {
+      Object.keys(card.categories).forEach(category => {
+        if (!map[category]) map[category] = { isSubject: card.isSubject, targets: [] };
+        map[category].targets.push(card.title);
+      });
+    });
+  });
+  return map;
+})();
+
+function isValidObservationTarget(category, cardTitle) {
+  const entry = OBSERVATION_TARGETS[category];
+  return Boolean(entry && entry.targets.includes(cardTitle));
+}
+
+const profileState = { uid: null, section: "personal", year: null, month: null };
+
+/* ---- Object-based storage & localStorage persistence ---- */
+function generateId(prefix) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function academicYearFromDate(isoDate) {
+  const y = Number(isoDate.slice(0, 4));
+  const m = Number(isoDate.slice(5, 7));
+  const startYear = m >= 6 ? y : y - 1;
+  return `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
+}
+
+function seedLearningLevels() {
+  return myClassRecords.map((r, i) => ({
+    id: `lvl-seed-${String(i + 1).padStart(3, "0")}`,
+    uid: r[0],
+    year: r[1],
+    subject: r[2],
+    start: r[3],
+    end: r[4]
+  }));
+}
+
+function seedAssessments() {
+  return assessmentRecords.map((r, i) => ({
+    id: `asm-seed-${String(i + 1).padStart(3, "0")}`,
+    uid: r[0],
+    year: r[1],
+    subject: r[2],
+    test: Number(r[3]),
+    level: r[4],
+    remarks: r[5] === null || r[5] === undefined ? "" : String(r[5])
+  }));
+}
+
+function seedAttendanceEntries() {
+  const entries = [];
+  let seq = 1;
+  Object.keys(attendanceDates).forEach(uid => {
+    const byMonth = attendanceDates[uid] || {};
+    Object.keys(byMonth).sort().forEach(ym => {
+      const text = byMonth[ym];
+      if (!text) return;
+      text.split(/\s+/).filter(Boolean).forEach(token => {
+        const day = Number(token.slice(0, -1));
+        const code = token.slice(-1);
+        const isoDate = `${ym}-${String(day).padStart(2, "0")}`;
+        if (!isValidISODate(isoDate)) return;
+        entries.push({
+          id: `att-seed-${String(seq++).padStart(4, "0")}`,
+          uid,
+          date: isoDate,
+          status: code === "P" ? "Present" : "Absent"
+        });
+      });
+    });
+  });
+  return entries;
+}
+
+function isValidAcademicYear(value) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(value || "").trim());
+  if (!match) return false;
+  const startYear = Number(match[1]);
+  const endShort = Number(match[2]);
+  return (startYear + 1) % 100 === endShort;
+}
+
+function isValidISODate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || "").trim());
+  if (!match) return false;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function isValidLearningLevel(item) {
+  return Boolean(
+    item && typeof item === "object" &&
+    typeof item.id === "string" && item.id.trim() &&
+    typeof item.uid === "string" && item.uid.trim() &&
+    isValidAcademicYear(item.year) &&
+    SUBJECT_ORDER.includes(item.subject) &&
+    LEVEL_OPTIONS.includes(item.start) &&
+    LEVEL_OPTIONS.includes(item.end)
+  );
+}
+
+function isValidAssessment(item) {
+  return Boolean(
+    item && typeof item === "object" &&
+    typeof item.id === "string" && item.id.trim() &&
+    typeof item.uid === "string" && item.uid.trim() &&
+    isValidAcademicYear(item.year) &&
+    SUBJECT_ORDER.includes(item.subject) &&
+    Number.isInteger(Number(item.test)) && Number(item.test) >= 1 && Number(item.test) <= 99 &&
+    LEVEL_OPTIONS.includes(item.level) &&
+    (item.remarks === undefined || item.remarks === null || typeof item.remarks === "string")
+  );
+}
+
+function normalizeObservation(item) {
+  if (!item || typeof item !== "object") return null;
+  if (typeof item.id !== "string" || !item.id.trim()) return null;
+  if (typeof item.uid !== "string" || !item.uid.trim()) return null;
+  if (!isValidISODate(item.date)) return null;
+  if (!OBSERVATION_CATEGORIES.includes(item.category)) return null;
+  if (typeof item.text !== "string" || !item.text.trim()) return null;
+  let cardTitle = typeof item.cardTitle === "string" ? item.cardTitle : "";
+  if (!cardTitle) {
+    const info = OBSERVATION_TARGETS[item.category];
+    if (info && info.targets.length === 1) cardTitle = info.targets[0];
+  }
+  if (!isValidObservationTarget(item.category, cardTitle)) return null;
   return {
-    myClass: myClassRecords.filter(r => r[0] === uid).map(r => ({
-      year: r[1], subject: r[2], start: r[3], end: r[4]
-    })),
-    assessments: assessmentRecords.filter(r => r[0] === uid).map(r => ({
-      year: r[1], subject: r[2], test: r[3], level: r[4], remarks: r[5]
-    })),
-    attendance: attendanceRecords.filter(r => r[0] === uid).map(r => ({
-      year: r[1], month: r[2], conducted: r[3], attended: r[4], percentage: r[5]
-    }))
+    id: item.id,
+    uid: item.uid,
+    cardTitle,
+    category: item.category,
+    date: item.date,
+    text: item.text.trim()
+  };
+}
+
+function isValidAttendanceEntry(item) {
+  return Boolean(
+    item && typeof item === "object" &&
+    typeof item.id === "string" && item.id.trim() &&
+    typeof item.uid === "string" && item.uid.trim() &&
+    isValidISODate(item.date) &&
+    (item.status === "Present" || item.status === "Absent")
+  );
+}
+
+function isValidJourneyEntry(item) {
+  return Boolean(
+    item && typeof item === "object" &&
+    typeof item.id === "string" && item.id.trim() &&
+    typeof item.uid === "string" && item.uid.trim() &&
+    (item.mediaType === "photo" || item.mediaType === "video") &&
+    isValidISODate(item.date) &&
+    isValidAcademicYear(item.year) &&
+    typeof item.caption === "string" && item.caption.trim().length > 0
+  );
+}
+
+function ensureUniqueIds(items, prefix) {
+  const seen = new Set();
+  return items.map(item => {
+    let id = item.id;
+    if (seen.has(id)) id = generateId(prefix);
+    seen.add(id);
+    return { ...item, id };
+  });
+}
+
+function deduplicateAttendance(items) {
+  const seen = new Set();
+  return items.filter(item => {
+    const key = `${item.uid}|${item.date}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function loadAppData() {
+  const defaults = {
+    learningLevels: seedLearningLevels(),
+    assessments: seedAssessments(),
+    attendance: seedAttendanceEntries(),
+    observations: [],
+    journeyEntries: []
+  };
+  try {
+    const rawV2 = localStorage.getItem(STORAGE_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      if (!parsed || typeof parsed !== "object") return defaults;
+      return {
+        learningLevels: Array.isArray(parsed.learningLevels)
+          ? ensureUniqueIds(parsed.learningLevels.filter(isValidLearningLevel), "lvl")
+          : defaults.learningLevels,
+        assessments: Array.isArray(parsed.assessments)
+          ? ensureUniqueIds(parsed.assessments.filter(isValidAssessment).map(a => ({
+              ...a,
+              test: Number(a.test),
+              remarks: a.remarks === null || a.remarks === undefined ? "" : String(a.remarks)
+            })), "asm")
+          : defaults.assessments,
+        attendance: Array.isArray(parsed.attendance)
+          ? deduplicateAttendance(ensureUniqueIds(parsed.attendance.filter(isValidAttendanceEntry), "att"))
+          : defaults.attendance,
+        observations: Array.isArray(parsed.observations)
+          ? ensureUniqueIds(parsed.observations.map(normalizeObservation).filter(Boolean), "obs")
+          : defaults.observations,
+        journeyEntries: Array.isArray(parsed.journeyEntries)
+          ? ensureUniqueIds(parsed.journeyEntries.filter(isValidJourneyEntry), "jrn")
+          : defaults.journeyEntries
+      };
+    }
+    // One-time migration from v1 storage if present (non-destructive).
+    const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+    if (rawV1) {
+      const parsed = JSON.parse(rawV1);
+      if (parsed && typeof parsed === "object") {
+        return {
+          learningLevels: Array.isArray(parsed.learningLevels)
+            ? ensureUniqueIds(parsed.learningLevels.filter(isValidLearningLevel), "lvl")
+            : defaults.learningLevels,
+          assessments: Array.isArray(parsed.assessments)
+            ? ensureUniqueIds(parsed.assessments.filter(isValidAssessment).map(a => ({
+                ...a,
+                test: Number(a.test),
+                remarks: a.remarks === null || a.remarks === undefined ? "" : String(a.remarks)
+              })), "asm")
+            : defaults.assessments,
+          attendance: defaults.attendance,
+          observations: Array.isArray(parsed.observations)
+            ? ensureUniqueIds(parsed.observations.map(normalizeObservation).filter(Boolean), "obs")
+            : [],
+          journeyEntries: []
+        };
+      }
+    }
+    return defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+function saveAppData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    return true;
+  } catch {
+    showToast("Could not save changes to browser storage.", true);
+    return false;
+  }
+}
+
+const appData = loadAppData();
+
+/* ---- IndexedDB helper for My Journey media blobs ---- */
+let mediaDBPromise = null;
+const journeyObjectURLs = new Map();
+let journeyRenderToken = 0;
+
+function isIndexedDBAvailable() {
+  return typeof indexedDB !== "undefined" && indexedDB !== null;
+}
+
+function openMediaDB() {
+  if (!isIndexedDBAvailable()) {
+    return Promise.reject(new Error("IndexedDB is not available in this browser environment."));
+  }
+  if (!mediaDBPromise) {
+    mediaDBPromise = new Promise((resolve, reject) => {
+      try {
+        const req = indexedDB.open(MEDIA_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+            db.createObjectStore(MEDIA_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          mediaDBPromise = null;
+          reject(req.error || new Error("Could not open browser media database."));
+        };
+      } catch (err) {
+        mediaDBPromise = null;
+        reject(err);
+      }
+    });
+  }
+  return mediaDBPromise;
+}
+
+function putMediaBlob(id, blob) {
+  return openMediaDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+    tx.objectStore(MEDIA_STORE_NAME).put(blob, id);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("Could not store media file."));
+    tx.onabort = () => reject(tx.error || new Error("Browser media storage quota exceeded or aborted."));
+  }));
+}
+
+function getMediaBlob(id) {
+  return openMediaDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(MEDIA_STORE_NAME, "readonly");
+    const req = tx.objectStore(MEDIA_STORE_NAME).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error || new Error("Could not read media file."));
+  }));
+}
+
+function deleteMediaBlob(id) {
+  if (!isIndexedDBAvailable()) return Promise.resolve();
+  return openMediaDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+    tx.objectStore(MEDIA_STORE_NAME).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Could not remove media file."));
+  }));
+}
+
+function revokeObjectURL(id) {
+  const url = journeyObjectURLs.get(id);
+  if (url && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+    URL.revokeObjectURL(url);
+  }
+  journeyObjectURLs.delete(id);
+}
+
+function revokeAllJourneyObjectURLs() {
+  if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+    journeyObjectURLs.forEach(url => URL.revokeObjectURL(url));
+  }
+  journeyObjectURLs.clear();
+}
+
+function formatFileSize(bytes) {
+  if (!bytes || isNaN(bytes)) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getFileExtension(name) {
+  const parts = String(name || "").toLowerCase().split(".");
+  return parts.length > 1 ? parts.pop() : "";
+}
+
+function validateMediaFile(mediaType, file) {
+  if (!file) return "Please choose a photo or video file to upload.";
+  const mime = String(file.type || "").toLowerCase();
+  const ext = getFileExtension(file.name);
+  if (mediaType === "photo") {
+    const validType = PHOTO_MIMES.has(mime) || PHOTO_EXTS.has(ext);
+    if (!validType) return "Unsupported photo format. Use JPG, JPEG, PNG or WEBP.";
+    if (file.size > MAX_PHOTO_BYTES) return `Photo is too large (${formatFileSize(file.size)}). Maximum allowed size is 10 MB.`;
+  } else if (mediaType === "video") {
+    const validType = VIDEO_MIMES.has(mime) || VIDEO_EXTS.has(ext);
+    if (!validType) return "Unsupported video format. Use MP4, WEBM or MOV.";
+    if (file.size > MAX_VIDEO_BYTES) return `Video is too large (${formatFileSize(file.size)}). Maximum allowed size is 50 MB.`;
+  } else {
+    return "Select a valid media type (Photo or Video).";
+  }
+  if (file.size === 0) return "The selected file is empty.";
+  return null;
+}
+
+/* ---- Live data selectors ---- */
+function getObservationsForCardCategory(uid, cardTitle, category) {
+  return appData.observations
+    .filter(o => o.uid === uid && o.cardTitle === cardTitle && o.category === category)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function getAttendanceEntriesForMonth(uid, year, month) {
+  const index = MONTH_ORDER.indexOf(month);
+  if (index < 0) return [];
+  const key = monthKey(year, index);
+  return appData.attendance
+    .filter(r => r.uid === uid && r.date.startsWith(`${key}-`))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function buildMonthlyAttendance(uid, years) {
+  const rows = [];
+  years.forEach(year => {
+    MONTH_ORDER.forEach((month, i) => {
+      const key = monthKey(year, i);
+      const list = appData.attendance.filter(r => r.uid === uid && r.date.startsWith(`${key}-`));
+      if (!list.length) {
+        rows.push({ year, month, conducted: null, attended: null, percentage: null });
+      } else {
+        const attended = list.filter(r => r.status === "Present").length;
+        const conducted = list.length;
+        rows.push({
+          year,
+          month,
+          conducted,
+          attended,
+          percentage: Math.round((attended / conducted) * 1000) / 10
+        });
+      }
+    });
+  });
+  return rows;
+}
+
+function getJourneyEntriesForStudent(uid, year) {
+  return appData.journeyEntries
+    .filter(e => e.uid === uid && (!year || e.year === year))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function getAllKnownYears() {
+  const years = new Set(ACADEMIC_YEARS);
+  appData.learningLevels.forEach(r => years.add(r.year));
+  appData.assessments.forEach(r => years.add(r.year));
+  appData.attendance.forEach(r => years.add(academicYearFromDate(r.date)));
+  appData.journeyEntries.forEach(r => years.add(r.year));
+  return [...years].sort();
+}
+
+// Select one student's records from the live object-based store by UID.
+function getStudentRecords(uid) {
+  const myClass = appData.learningLevels.filter(r => r.uid === uid);
+  const assessments = appData.assessments.filter(r => r.uid === uid);
+  const attEntries = appData.attendance.filter(r => r.uid === uid);
+  const journey = appData.journeyEntries.filter(r => r.uid === uid);
+  const yearSet = new Set(ACADEMIC_YEARS);
+  myClass.forEach(r => yearSet.add(r.year));
+  assessments.forEach(r => yearSet.add(r.year));
+  attEntries.forEach(r => yearSet.add(academicYearFromDate(r.date)));
+  journey.forEach(r => yearSet.add(r.year));
+  const years = [...yearSet].sort();
+  return {
+    myClass,
+    assessments,
+    attendance: buildMonthlyAttendance(uid, years),
+    attendanceEntries: attEntries,
+    journey,
+    years
   };
 }
 
 function getAcademicYears(records) {
+  if (records && Array.isArray(records.years)) return records.years;
   const years = new Set();
   [...records.myClass, ...records.assessments, ...records.attendance].forEach(r => years.add(r.year));
   return [...years].sort();
@@ -841,46 +1323,69 @@ function renderMonthDetail(uid, year, month) {
   const index = MONTH_ORDER.indexOf(month);
   const key = monthKey(year, index);
   const calendarYear = Number(key.slice(0, 4));
-  const sessions = sessionsFor(uid, key);
-  const attended = sessions.filter(s => s.present).length;
-  const body = !sessions.length
-    ? `<div class="year-empty" role="status">No attendance records for ${month} ${calendarYear}.</div>`
-    : `<p class="month-total">Present ${attended} of ${sessions.length} recorded sessions (${Math.round(attended / sessions.length * 1000) / 10}%)</p>
+  const entries = getAttendanceEntriesForMonth(uid, year, month);
+  const attended = entries.filter(e => e.status === "Present").length;
+  const pct = entries.length ? Math.round((attended / entries.length) * 1000) / 10 : null;
+  const body = !entries.length
+    ? `<div class="year-empty" role="status">No attendance records for ${escapeHTML(month)} ${calendarYear}.</div>`
+    : `<p class="month-total">Present ${attended} of ${entries.length} recorded sessions (${pct}%)</p>
       <div class="table-scroll">
         <table class="data-table date-table">
-          <thead><tr><th scope="col">Date</th><th scope="col">Day</th><th scope="col">Attendance</th></tr></thead>
-          <tbody>${sessions.map(s => {
-            const weekday = new Date(calendarYear, index, s.day).toLocaleDateString("en-GB", { weekday: "long" });
-            return `<tr><td>${String(s.day).padStart(2, "0")} ${month.slice(0, 3)} ${calendarYear}</td><td>${weekday}</td>
-              <td><span class="status ${s.present ? "present" : "absent"}">${s.present ? "Present" : "Absent"}</span></td></tr>`;
+          <thead><tr><th scope="col">Date</th><th scope="col">Day</th><th scope="col">Attendance</th><th scope="col" class="actions-col">Actions</th></tr></thead>
+          <tbody>${entries.map(e => {
+            const day = Number(e.date.slice(8, 10));
+            const weekday = new Date(calendarYear, index, day).toLocaleDateString("en-GB", { weekday: "long" });
+            const displayDate = `${String(day).padStart(2, "0")} ${month.slice(0, 3)} ${calendarYear}`;
+            const isPresent = e.status === "Present";
+            const safeId = escapeHTML(e.id);
+            const safeLabel = escapeHTML(`${displayDate} attendance`);
+            return `<tr>
+              <td>${escapeHTML(displayDate)}</td>
+              <td>${escapeHTML(weekday)}</td>
+              <td><span class="status ${isPresent ? "present" : "absent"}">${isPresent ? "Present" : "Absent"}</span></td>
+              <td class="actions-col">
+                <div class="action-group">
+                  <button type="button" class="row-action row-action-edit" data-action="edit-attendance" data-id="${safeId}" aria-label="Edit ${safeLabel}">Edit</button>
+                  <button type="button" class="row-action row-action-delete" data-action="delete-attendance" data-id="${safeId}" aria-label="Delete ${safeLabel}">Delete</button>
+                </div>
+              </td>
+            </tr>`;
           }).join("")}</tbody>
         </table>
       </div>`;
   return `
-    <button type="button" class="back-button" data-month-back>← Back to monthly view</button>
-    <h4 class="month-title" tabindex="-1">${month} ${calendarYear} – Attendance Details</h4>
+    <div class="month-toolbar">
+      <button type="button" class="back-button" data-month-back>← Back to monthly view</button>
+    </div>
+    <h4 class="month-title" tabindex="-1">${escapeHTML(month)} ${calendarYear} – Attendance Details</h4>
     ${body}
-    <p class="scale-note">Dates and statuses are fictional prototype data, not actual SparkL attendance records.</p>`;
+    <p class="scale-note">Initial seeded dates and statuses are fictional SIMULATED DATA. Any additions, edits or deletions persist in this browser via localStorage and automatically recalculate monthly and yearly totals.</p>`;
 }
 
 function renderAttendance(records, year) {
-  const rows = records.attendance
-    .filter(r => r.year === year)
-    .sort((a, b) => MONTH_ORDER.indexOf(a.month) - MONTH_ORDER.indexOf(b.month));
-  if (!rows.length) return emptyYearMessage();
+  const rows = year
+    ? records.attendance
+        .filter(r => r.year === year)
+        .sort((a, b) => MONTH_ORDER.indexOf(a.month) - MONTH_ORDER.indexOf(b.month))
+    : [];
   return `
     <div class="panel-card">
-      <h3 class="panel-title">Attendance <span class="year-badge">${escapeHTML(year)}</span></h3>
+      <div class="panel-header-row">
+        <h3 class="panel-title">Attendance ${year ? `<span class="year-badge">${escapeHTML(year)}</span>` : ""}</h3>
+        ${addButtonHTML("add-attendance", "Add Attendance Record")}
+      </div>
+      ${!rows.length ? emptyYearMessage() : `
       ${renderYearSummary(rows)}
       ${profileState.month ? renderMonthDetail(profileState.uid, year, profileState.month) : `
-      <p class="month-hint">Select a month to see its dates.</p>      <div class="table-scroll">
+      <p class="month-hint">Select a month to view, edit or delete date-wise records.</p>
+      <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th scope="col">Month</th><th scope="col" class="num">Sessions conducted</th><th scope="col" class="num">Sessions attended</th><th scope="col">Attendance %</th></tr></thead>
           <tbody>
             ${rows.map(r => {
               const pct = isBlank(r.percentage) ? null : Number(r.percentage);
               return `<tr>
-                <td><button type="button" class="month-button" data-month="${r.month}">${r.month} <span aria-hidden="true">›</span></button></td>
+                <td><button type="button" class="month-button" data-month="${escapeHTML(r.month)}">${escapeHTML(r.month)} <span aria-hidden="true">›</span></button></td>
                 <td class="num">${valueOrNA(r.conducted)}</td>
                 <td class="num">${valueOrNA(r.attended)}</td>
                 <td>${pct === null || isNaN(pct) ? `<span class="na">${NOT_AVAILABLE}</span>` :
@@ -890,103 +1395,219 @@ function renderAttendance(records, year) {
           </tbody>
         </table>
       </div>
-      <p class="scale-note">Figures are calculated from fictional date-wise records. “Not Available” means no records for that month. Attendance rules still need confirmation from SparkL.</p>`}
+      <p class="scale-note">Formula: (Sessions Attended / Sessions Conducted) × 100. Academic year runs June to May. Initial figures are calculated from fictional SIMULATED DATA; “Not Available” means no records for that month.</p>`}`}
     </div>`;
 }
 
+function addButtonHTML(action, label) {
+  return `<button type="button" class="crud-add-btn" data-action="${escapeHTML(action)}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>${escapeHTML(label)}</span>
+  </button>`;
+}
+
+function rowActionsHTML(entity, id, itemLabel) {
+  const safeId = escapeHTML(id);
+  const safeLabel = escapeHTML(itemLabel);
+  return `<div class="action-group">
+    <button type="button" class="row-action row-action-view" data-action="view-${entity}" data-id="${safeId}" aria-label="View ${safeLabel}">View</button>
+    <button type="button" class="row-action row-action-edit" data-action="edit-${entity}" data-id="${safeId}" aria-label="Edit ${safeLabel}">Edit</button>
+    <button type="button" class="row-action row-action-delete" data-action="delete-${entity}" data-id="${safeId}" aria-label="Delete ${safeLabel}">Delete</button>
+  </div>`;
+}
+
 function renderResults(records, year) {
-  const rows = records.assessments.filter(r => r.year === year);
-  if (!rows.length) return emptyYearMessage();
+  const rows = year ? records.assessments.filter(r => r.year === year) : [];
   const subjects = [...new Set(rows.map(r => r.subject))]
     .sort((a, b) => SUBJECT_ORDER.indexOf(a) - SUBJECT_ORDER.indexOf(b));
+  const toolbar = `
+    <div class="section-toolbar">
+      <div class="section-toolbar-copy">
+        <h3>Periodic Assessments ${year ? `<span class="year-badge">${escapeHTML(year)}</span>` : ""}</h3>
+        <p>Add, view, edit or delete subject-wise periodic assessment records.</p>
+      </div>
+      ${addButtonHTML("add-assessment", "Add Assessment")}
+    </div>`;
+  if (!rows.length) {
+    return `${toolbar}${emptyYearMessage()}`;
+  }
   return `
+    ${toolbar}
     <div class="subject-stack">
       ${subjects.map(subject => `
         <div class="panel-card">
           <h3 class="panel-title">${escapeHTML(subject)} <span class="year-badge">${escapeHTML(year)}</span></h3>
           <div class="table-scroll">
             <table class="data-table remarks-table">
-              <thead><tr><th scope="col">Test</th><th scope="col">Recorded level</th><th scope="col">Educator remarks</th></tr></thead>
+              <thead><tr><th scope="col">Test</th><th scope="col">Recorded level</th><th scope="col">Educator remarks</th><th scope="col" class="actions-col">Actions</th></tr></thead>
               <tbody>
                 ${rows.filter(r => r.subject === subject).sort((a, b) => a.test - b.test).map(r => `
                   <tr>
                     <td>Test ${valueOrNA(r.test)}</td>
                     <td>${levelPill(r.level)}</td>
                     <td class="remarks">${valueOrNA(r.remarks)}</td>
+                    <td class="actions-col">${rowActionsHTML("assessment", r.id, `${r.subject} Test ${r.test} (${r.year})`)}</td>
                   </tr>`).join("")}
               </tbody>
             </table>
           </div>
         </div>`).join("")}
-      <p class="scale-note">${LEVEL_NOTE.replace(/<\/?p[^>]*>/g, "")} Remarks are generic placeholders, not actual educator observations.</p>
+      <p class="scale-note">${LEVEL_NOTE.replace(/<\/?p[^>]*>/g, "")} Remarks for initial seeded records are generic placeholders; user-added entries persist in this browser via localStorage.</p>
     </div>`;
 }
 
 function renderMyClass(records, year) {
-  const rows = records.myClass.filter(r => r.year === year).sort(bySubject);
-  if (!rows.length) return emptyYearMessage();
+  const rows = year ? records.myClass.filter(r => r.year === year).sort(bySubject) : [];
   return `
     <div class="panel-card">
-      <h3 class="panel-title">My Class <span class="year-badge">${escapeHTML(year)}</span></h3>
+      <div class="panel-header-row">
+        <h3 class="panel-title">My Class ${year ? `<span class="year-badge">${escapeHTML(year)}</span>` : ""}</h3>
+        ${addButtonHTML("add-level", "Add Learning Level")}
+      </div>
+      ${!rows.length ? emptyYearMessage() : `
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th scope="col">Subject</th><th scope="col">Starting level</th><th scope="col">Ending level</th></tr></thead>
+          <thead><tr><th scope="col">Subject</th><th scope="col">Starting level</th><th scope="col">Ending level</th><th scope="col" class="actions-col">Actions</th></tr></thead>
           <tbody>
-            ${rows.map(r => `<tr><td><strong>${valueOrNA(r.subject)}</strong></td><td>${levelPill(r.start)}</td><td>${levelPill(r.end)}</td></tr>`).join("")}
+            ${rows.map(r => `<tr>
+              <td><strong>${valueOrNA(r.subject)}</strong></td>
+              <td>${levelPill(r.start)}</td>
+              <td>${levelPill(r.end)}</td>
+              <td class="actions-col">${rowActionsHTML("level", r.id, `${r.subject} learning level (${r.year})`)}</td>
+            </tr>`).join("")}
           </tbody>
         </table>
-      </div>
+      </div>`}
       ${LEVEL_NOTE}
     </div>`;
 }
 
-function renderHistory(records, years) {
-  if (!years.length) return `<div class="year-empty" role="status">No academic records are available for this student.</div>`;
-  return `
-    <div class="history-grid">
-      ${years.map(year => {
-        const cls = records.myClass.filter(r => r.year === year).sort(bySubject);
-        const tests = records.assessments.filter(r => r.year === year);
-        const att = records.attendance.filter(r => r.year === year);
-        const conducted = att.reduce((sum, r) => sum + (Number(r.conducted) || 0), 0);
-        const attended = att.reduce((sum, r) => sum + (Number(r.attended) || 0), 0);
-        const hasAny = cls.length || tests.length || att.length;
-        return `
-        <article class="panel-card history-card">
-          <h3 class="panel-title">Academic Year ${escapeHTML(year)}</h3>
-          ${!hasAny ? emptyYearMessage() : `
-          <h4 class="mini-heading">My Class (start → end)</h4>
-          ${cls.length ? `<ul class="history-list">${cls.map(r => `<li><span>${escapeHTML(r.subject)}</span><span>${levelPill(r.start)} <i aria-hidden="true">→</i> ${levelPill(r.end)}</span></li>`).join("")}</ul>` : `<p class="na-line">${NO_YEAR_RECORDS}</p>`}
-          <h4 class="mini-heading">Records available</h4>
+function renderJourney(records, year) {
+  const entries = getJourneyEntriesForStudent(profileState.uid, year);
+  const cls = year ? records.myClass.filter(r => r.year === year).sort(bySubject) : [];
+  const tests = year ? records.assessments.filter(r => r.year === year) : [];
+  const att = year ? records.attendance.filter(r => r.year === year && !isBlank(r.conducted) && !isBlank(r.attended)) : [];
+  const attSummary = summarizeAttendance(att);
+  const hasHistory = cls.length || tests.length || att.length;
+
+  const historyHTML = !year
+    ? `<div class="year-empty" role="status">Select an academic year to view the student's history.</div>`
+    : !hasHistory
+      ? `<div class="year-empty" role="status">No student history records are available for ${escapeHTML(year)}.</div>`
+      : `<div class="panel-card journey-history-card">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Student History <span class="year-badge">${escapeHTML(year)}</span></h3>
+            <span class="simulated-label">SIMULATED DATA</span>
+          </div>
+          <h4 class="mini-heading">Learning Levels (Starting → Ending)</h4>
+          ${cls.length ? `<div class="table-scroll"><table class="data-table">
+            <thead><tr><th scope="col">Subject</th><th scope="col">Starting level</th><th scope="col">Ending level</th></tr></thead>
+            <tbody>${cls.map(r => `<tr><td><strong>${valueOrNA(r.subject)}</strong></td><td>${levelPill(r.start)}</td><td>${levelPill(r.end)}</td></tr>`).join("")}</tbody>
+          </table></div>` : `<p class="na-line">${NO_YEAR_RECORDS}</p>`}
+          <h4 class="mini-heading">Academic Year Summary</h4>
           <ul class="history-list">
-            <li><span>Assessment records</span><span>${tests.length}</span></li>
-            <li><span>Attendance months recorded</span><span>${att.length}</span></li>
-            ${att.length ? `<li><span>Sessions attended / conducted</span><span>${attended} / ${conducted}</span></li>` : ""}
+            <li><span>Periodic assessment records</span><strong>${tests.length}</strong></li>
+            <li><span>Attendance months recorded</span><strong>${att.length}</strong></li>
+            <li><span>Sessions attended / conducted</span><strong>${attSummary.attended} / ${attSummary.conducted}</strong></li>
+            <li><span>Attendance percentage</span><strong>${attSummary.percentage === null ? NOT_AVAILABLE : `${attSummary.percentage}%`}</strong></li>
           </ul>
-          <button type="button" class="link-button" data-goto="results" data-year="${escapeHTML(year)}">View assessments</button>
-          <button type="button" class="link-button" data-goto="attendance" data-year="${escapeHTML(year)}">View attendance</button>`}
-        </article>`;
-      }).join("")}
-    </div>
-    <p class="scale-note">Each academic year is shown separately; no figures are combined across years. Session totals are simple sums of the monthly records within that year.</p>`;
+          <div class="journey-snapshot-links">
+            <button type="button" class="link-button" data-goto="myclass" data-year="${escapeHTML(year)}">View learning levels</button>
+            <button type="button" class="link-button" data-goto="results" data-year="${escapeHTML(year)}">View assessments</button>
+            <button type="button" class="link-button" data-goto="attendance" data-year="${escapeHTML(year)}">View attendance</button>
+          </div>
+          ${LEVEL_NOTE}
+        </div>`;
+
+  const timelineHTML = !entries.length
+    ? `<div class="year-empty" role="status">No photo or video journey entries recorded for ${year ? escapeHTML(year) : "this academic year"} yet. Click <strong>+ Add Journey Entry</strong> to upload a learning milestone.</div>`
+    : `<div class="journey-timeline" aria-label="Learning journey timeline">
+        ${entries.map(e => {
+          const isVideo = e.mediaType === "video";
+          const safeId = escapeHTML(e.id);
+          const safeCaption = escapeHTML(e.caption);
+          const safeDate = escapeHTML(formatDate(e.date));
+          const safeYear = escapeHTML(e.year);
+          const sizeLabel = formatFileSize(e.fileSize);
+          const metaLabel = [e.fileName, sizeLabel].filter(Boolean).join(" · ");
+          return `
+          <article class="journey-card${isVideo ? " is-video" : ""}" data-journey-id="${safeId}">
+            <div class="journey-media" data-media-slot="${safeId}">
+              <div class="journey-media-fallback">Loading ${isVideo ? "video" : "photo"}…</div>
+            </div>
+            <div class="journey-body">
+              <div class="journey-meta">
+                <div class="journey-meta-left">
+                  <span class="journey-media-type ${isVideo ? "journey-type-video" : "journey-type-photo"}">${isVideo ? "Video" : "Photo"}</span>
+                  <span class="journey-date">${safeDate}</span>
+                  <span class="year-badge">${safeYear}</span>
+                </div>
+              </div>
+              <p class="journey-caption">${safeCaption}</p>
+              ${metaLabel ? `<p class="journey-file-info">${escapeHTML(metaLabel)}</p>` : ""}
+              <div class="journey-footer">
+                ${rowActionsHTML("journey", e.id, `${e.mediaType} entry from ${formatDate(e.date)}`)}
+              </div>
+            </div>
+          </article>`;
+        }).join("")}
+      </div>`;
+
+  return `
+    <section class="journey-year-history" aria-labelledby="journeyHistoryHeading">
+      ${historyHTML}
+    </section>
+    <section class="journey-media-section" aria-labelledby="journeyMediaHeading">
+      <div class="journey-toolbar">
+        <div class="section-toolbar-copy">
+          <h3 id="journeyMediaHeading">Photos &amp; Videos ${year ? `<span class="year-badge">${escapeHTML(year)}</span>` : ""}</h3>
+          <p>Photos and videos documenting the student's learning activities for the selected academic year.</p>
+        </div>
+        ${addButtonHTML("add-journey", "Add Journey Entry")}
+      </div>
+      <div class="journey-filter-row">
+        <span class="journey-count">${entries.length} ${entries.length === 1 ? "entry" : "entries"} shown (newest first)</span>
+      </div>
+      ${timelineHTML}
+      <p class="scale-note">Uploaded photos (up to 10 MB) and videos (up to 50 MB) are stored locally in this browser via IndexedDB; metadata is saved in localStorage. Nothing is sent to external servers.</p>
+    </section>`;
 }
 
-// category -> criteria, per card. A criterion with no stored observation shows a placeholder.
-const FEEDBACK_LAYOUT = (() => {
-  const language = { "Language Proficiency": ["Language Proficiency", "Vocabulary", "Ability to Make Sentences", "Ability to Converse"], "Comprehension": ["Comprehension"] };
-  return [
-    { heading: "General Observation Feedback", cards: [
-      { title: "General Development", source: "General Development", categories: { "General Development": ["Sitting Tolerance", "Ability to Focus in Class", "Hygiene"] } },
-      { title: "Behaviour", source: "General Development", categories: { "Behaviour": ["Behaviour"] } },
-      { title: "Memory", source: "General Development", categories: { "Memory": ["Working Memory", "Short-term Memory", "Long-term Memory"] } }
-    ] },
-    { heading: "Subject-wise Feedback", cards: [
-      { title: "Kannada", source: "Kannada", categories: language },
-      { title: "English", source: "English", categories: language },
-      { title: "Mathematics", source: "Maths", categories: { "Conceptual Understanding": ["Conceptual Understanding", "Concrete Level Understanding", "Semi-concrete Level Understanding", "Abstract Level Understanding", "Ability to Understand Concepts", "Ability to Apply Concepts"] } }
-    ] }
-  ];
-})();
+function hydrateJourneyMedia(uid, year) {
+  const token = ++journeyRenderToken;
+  const entries = getJourneyEntriesForStudent(uid, year);
+  if (!entries.length) return;
+  if (!isIndexedDBAvailable()) {
+    entries.forEach(e => {
+      const slot = profilePanel.querySelector(`[data-media-slot="${e.id}"]`);
+      if (slot) slot.innerHTML = `<div class="journey-media-fallback">Media playback is unavailable because IndexedDB is not supported in this browser environment.</div>`;
+    });
+    return;
+  }
+  entries.forEach(e => {
+    getMediaBlob(e.id).then(blob => {
+      if (token !== journeyRenderToken || profileState.uid !== uid || profileState.section !== "history") return;
+      const slot = profilePanel.querySelector(`[data-media-slot="${e.id}"]`);
+      if (!slot) return;
+      if (!blob) {
+        slot.innerHTML = `<div class="journey-media-fallback">Media file not found in browser storage. Use Edit to upload it again.</div>`;
+        return;
+      }
+      revokeObjectURL(e.id);
+      const url = URL.createObjectURL(blob);
+      journeyObjectURLs.set(e.id, url);
+      if (e.mediaType === "video") {
+        slot.innerHTML = `<video class="journey-video" src="${escapeHTML(url)}" controls preload="metadata" aria-label="${escapeHTML(e.caption)}"></video>`;
+      } else {
+        slot.innerHTML = `<button type="button" class="journey-img-btn" data-action="view-journey" data-id="${escapeHTML(e.id)}" aria-label="View full photo: ${escapeHTML(e.caption)}"><img class="journey-img" src="${escapeHTML(url)}" alt="${escapeHTML(e.caption)}"></button>`;
+      }
+    }).catch(() => {
+      if (token !== journeyRenderToken) return;
+      const slot = profilePanel.querySelector(`[data-media-slot="${e.id}"]`);
+      if (slot) slot.innerHTML = `<div class="journey-media-fallback">Could not load stored media from browser storage.</div>`;
+    });
+  });
+}
 
 // One record per student criterion: { category, subject, criterion, observation, date }.
 function getFeedback(uid) {
@@ -1002,16 +1623,48 @@ function getFeedback(uid) {
     })))));
 }
 
+function renderCardObservations(uid, cardTitle, category) {
+  const entries = getObservationsForCardCategory(uid, cardTitle, category);
+  if (!entries.length) return "";
+  return `
+    <div class="card-obs-wrap">
+      <div class="card-obs-header">
+        <span class="card-obs-label">Educator Observations</span>
+        <span class="card-obs-badge">${entries.length}</span>
+      </div>
+      <ul class="card-obs-list">
+        ${entries.map(o => {
+          const safeId = escapeHTML(o.id);
+          const safeDate = escapeHTML(formatDate(o.date));
+          const safeLabel = escapeHTML(`${cardTitle} ${category} observation on ${formatDate(o.date)}`);
+          return `
+          <li class="card-obs-item">
+            <div class="card-obs-head">
+              <span class="card-obs-date">${safeDate}</span>
+              <div class="action-group">
+                <button type="button" class="row-action row-action-sm row-action-edit" data-action="edit-observation" data-id="${safeId}" aria-label="Edit ${safeLabel}">Edit</button>
+                <button type="button" class="row-action row-action-sm row-action-delete" data-action="delete-observation" data-id="${safeId}" aria-label="Delete ${safeLabel}">Delete</button>
+              </div>
+            </div>
+            <p class="card-obs-text">${escapeHTML(o.text)}</p>
+          </li>`;
+        }).join("")}
+      </ul>
+    </div>`;
+}
+
 function renderFeedback(uid) {
   const records = getFeedback(uid);
   const item = r => `<div><dt>${escapeHTML(r.criterion)}</dt><dd>${r.observation
     ? escapeHTML(r.observation)
     : `<span class="na">Placeholder – no observation recorded</span>`}${r.date ? `<small>${escapeHTML(r.date)}</small>` : ""}</dd></div>`;
   return `
-    <div class="feedback-disclaimer" role="note">
-      <strong>SIMULATED FEEDBACK – NOT ACTUAL SPARKL OBSERVATIONS</strong>
-      <p>The observations shown are fictional sample data created only for prototype demonstration. They do not represent actual observations or assessments by SparkL educators.</p>
-      <p>Observation dates: not recorded.</p>
+    <div class="feedback-top-bar">
+      <div class="feedback-disclaimer" role="note">
+        <strong>SIMULATED FEEDBACK – NOT ACTUAL SPARKL OBSERVATIONS</strong>
+        <p>The baseline 20-criterion observations shown below are fictional sample data created only for prototype demonstration. Added dated educator observations appear directly inside their matching category cards and persist in this browser via localStorage.</p>
+      </div>
+      ${addButtonHTML("add-observation", "Add Observation")}
     </div>
     ${FEEDBACK_LAYOUT.map(part => `
       <h3 class="feedback-heading">${part.heading}</h3>
@@ -1020,7 +1673,8 @@ function renderFeedback(uid) {
           <h4 class="panel-title">${card.title}</h4>
           ${Object.keys(card.categories).map(category => `
             ${category === card.title ? "" : `<h5 class="feedback-category">${category}</h5>`}
-            <dl class="feedback-list">${records.filter(r => r.subject === card.title && r.category === category).map(item).join("")}</dl>`).join("")}
+            <dl class="feedback-list">${records.filter(r => r.subject === card.title && r.category === category).map(item).join("")}</dl>
+            ${renderCardObservations(uid, card.title, category)}`).join("")}
         </section>`).join("")}
       </div>`).join("")}`;
 }
@@ -1029,6 +1683,7 @@ function renderFeedback(uid) {
 function renderProfile() {
   if (profileState.section !== "attendance") profileState.month = null;
   const student = students.find(s => s.uid === profileState.uid);
+  if (!student) return;
   const records = getStudentRecords(student.uid);
   const years = getAcademicYears(records);
   if (!years.includes(profileState.year)) profileState.year = years[years.length - 1] || null;
@@ -1061,7 +1716,10 @@ function renderProfile() {
     case "results":    panel.innerHTML = renderResults(records, profileState.year); break;
     case "myclass":    panel.innerHTML = renderMyClass(records, profileState.year); break;
     case "feedback":   panel.innerHTML = renderFeedback(student.uid); break;
-    case "history":    panel.innerHTML = renderHistory(records, years); break;
+    case "history":
+      panel.innerHTML = renderJourney(records, profileState.year);
+      hydrateJourneyMedia(student.uid, profileState.year);
+      break;
   }
 }
 
@@ -1104,6 +1762,7 @@ function showProfile(uid) {
   const student = students.find(s => s.uid === uid);
   if (!student) { location.hash = "#/students"; return; }
   if (profileState.uid !== uid) {
+    revokeAllJourneyObjectURLs();
     profileState.uid = uid;
     profileState.section = "personal";
     profileState.year = null;
@@ -1132,6 +1791,771 @@ function openStudent(uid) {
   location.hash = `#/student/${encodeURIComponent(uid)}`;
 }
 
+/* ---- Toast & Modal helpers ---- */
+const crudModal = document.getElementById("crudModal");
+const crudModalDialog = crudModal ? crudModal.querySelector(".modal-dialog") : null;
+const crudModalTitle = document.getElementById("crudModalTitle");
+const crudModalBody = document.getElementById("crudModalBody");
+const crudModalClose = document.getElementById("crudModalClose");
+const toastEl = document.getElementById("toast");
+
+let toastTimer = null;
+let lastFocusedElement = null;
+let modalState = null;
+let isSavingModal = false;
+
+function showToast(message, isError = false) {
+  clearTimeout(toastTimer);
+  toastEl.textContent = message;
+  toastEl.classList.toggle("toast-error", Boolean(isError));
+  toastEl.hidden = false;
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3400);
+}
+
+function openModal(title, bodyHTML, state, wide = false) {
+  lastFocusedElement = typeof HTMLElement !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  modalState = state || null;
+  if (crudModalDialog && crudModalDialog.classList) {
+    crudModalDialog.classList.toggle("modal-wide", Boolean(wide));
+  }
+  crudModalTitle.textContent = title;
+  crudModalBody.innerHTML = bodyHTML;
+  crudModal.hidden = false;
+  document.body.classList.add("modal-open");
+  const focusTarget = crudModalBody.querySelector("input, select, textarea, button");
+  if (focusTarget) focusTarget.focus();
+  else crudModalClose.focus();
+}
+
+function closeModal() {
+  if (crudModal.hidden) return;
+  if (modalState && modalState.previewUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+    URL.revokeObjectURL(modalState.previewUrl);
+  }
+  crudModal.hidden = true;
+  crudModalBody.innerHTML = "";
+  modalState = null;
+  isSavingModal = false;
+  if (crudModalDialog && crudModalDialog.classList) crudModalDialog.classList.remove("modal-wide");
+  document.body.classList.remove("modal-open");
+  if (lastFocusedElement && document.contains(lastFocusedElement)) {
+    lastFocusedElement.focus();
+  }
+  lastFocusedElement = null;
+}
+
+function showFormError(message) {
+  const errEl = crudModalBody.querySelector("#crudFormError");
+  if (!errEl) return;
+  errEl.textContent = message;
+  errEl.hidden = !message;
+}
+
+function todayISO() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function currentStudent() {
+  return students.find(s => s.uid === profileState.uid) || null;
+}
+
+function yearSelectHTML(selectedYear) {
+  const years = getAllKnownYears();
+  const useCustom = selectedYear && !years.includes(selectedYear);
+  return `
+    <div class="form-group">
+      <label for="fieldYear">Academic Year</label>
+      <select id="fieldYear" name="year" required>
+        ${years.map(y => `<option value="${escapeHTML(y)}"${y === selectedYear ? " selected" : ""}>${escapeHTML(y)}</option>`).join("")}
+        <option value="__custom__"${useCustom ? " selected" : ""}>Other academic year…</option>
+      </select>
+    </div>
+    <div class="form-group" id="customYearGroup"${useCustom ? "" : " hidden"}>
+      <label for="fieldCustomYear">New Academic Year (YYYY-YY)</label>
+      <input id="fieldCustomYear" name="customYear" type="text" placeholder="e.g. 2027-28" value="${useCustom ? escapeHTML(selectedYear) : ""}" maxlength="7" autocomplete="off">
+    </div>`;
+}
+
+function readYearFromForm(form) {
+  const selected = form.elements.year.value;
+  if (selected === "__custom__") {
+    return form.elements.customYear.value.trim();
+  }
+  return selected;
+}
+
+function subjectOptionsHTML(selected) {
+  return SUBJECT_ORDER.map(s => `<option value="${escapeHTML(s)}"${s === selected ? " selected" : ""}>${escapeHTML(s)}</option>`).join("");
+}
+
+function levelOptionsHTML(selected) {
+  return LEVEL_OPTIONS.map(l => `<option value="${escapeHTML(l)}"${l === selected ? " selected" : ""}>${escapeHTML(l)}</option>`).join("");
+}
+
+function categoryOptionsHTML(selected) {
+  return OBSERVATION_CATEGORIES.map(c => `<option value="${escapeHTML(c)}"${c === selected ? " selected" : ""}>${escapeHTML(c)}</option>`).join("");
+}
+
+function observationSubjectControlHTML(category, selectedCardTitle) {
+  const info = OBSERVATION_TARGETS[category] || { isSubject: false, targets: [] };
+  const hidden = !info.isSubject;
+  const chosen = info.targets.includes(selectedCardTitle) ? selectedCardTitle : (info.targets[0] || "");
+  return `
+    <div class="form-group" id="obsSubjectGroup"${hidden ? " hidden" : ""}>
+      <label for="fieldObsSubject">Subject</label>
+      <select id="fieldObsSubject" name="subject"${hidden ? "" : " required"}>
+        ${info.targets.map(t => `<option value="${escapeHTML(t)}"${t === chosen ? " selected" : ""}>${escapeHTML(t)}</option>`).join("")}
+      </select>
+    </div>`;
+}
+
+function updateObservationSubjectSelect(category, preferredSubject) {
+  const group = crudModalBody.querySelector("#obsSubjectGroup");
+  const select = crudModalBody.querySelector("#fieldObsSubject");
+  if (!group || !select) return;
+  const info = OBSERVATION_TARGETS[category] || { isSubject: false, targets: [] };
+  group.hidden = !info.isSubject;
+  select.required = info.isSubject;
+  const chosen = info.targets.includes(preferredSubject) ? preferredSubject : (info.targets[0] || "");
+  select.innerHTML = info.targets.map(t => `<option value="${escapeHTML(t)}"${t === chosen ? " selected" : ""}>${escapeHTML(t)}</option>`).join("");
+  const hint = crudModalBody.querySelector("#obsTargetHint");
+  if (hint) {
+    hint.textContent = info.isSubject
+      ? `Valid subjects for ${category}: ${info.targets.join(", ")}.`
+      : `Will be added inside the ${category} card.`;
+  }
+}
+
+function acceptAttrForMediaType(mediaType) {
+  return mediaType === "video"
+    ? "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+    : "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
+}
+
+function nextTestNumber(uid, year, subject) {
+  const used = appData.assessments
+    .filter(a => a.uid === uid && a.year === year && a.subject === subject)
+    .map(a => Number(a.test));
+  return used.length ? Math.min(99, Math.max(...used) + 1) : 1;
+}
+
+/* ---- CRUD modal builders ---- */
+function openLevelForm(mode, existing = null) {
+  const student = currentStudent();
+  if (!student) return;
+  const year = existing ? existing.year : (profileState.year || ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1]);
+  const subject = existing ? existing.subject : SUBJECT_ORDER[0];
+  const start = existing ? existing.start : LEVEL_OPTIONS[0];
+  const end = existing ? existing.end : LEVEL_OPTIONS[0];
+  openModal(
+    mode === "edit" ? "Edit Learning Level" : "Add Learning Level",
+    `<form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(student.uid)}). Each student can have one learning level entry per subject and academic year.</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-row">
+        ${yearSelectHTML(year)}
+      </div>
+      <div class="form-group">
+        <label for="fieldSubject">Subject</label>
+        <select id="fieldSubject" name="subject" required>${subjectOptionsHTML(subject)}</select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldStart">Starting Level</label>
+          <select id="fieldStart" name="start" required>${levelOptionsHTML(start)}</select>
+        </div>
+        <div class="form-group">
+          <label for="fieldEnd">Ending Level</label>
+          <select id="fieldEnd" name="end" required>${levelOptionsHTML(end)}</select>
+        </div>
+      </div>
+      <p class="form-hint">Level A, B and C are illustrative placeholders, not an official SparkL grading scale.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+        <button type="submit" class="primary-button">${mode === "edit" ? "Save Changes" : "Add Learning Level"}</button>
+      </div>
+    </form>`,
+    { entity: "level", mode, id: existing ? existing.id : null }
+  );
+}
+
+function openLevelView(record) {
+  const student = currentStudent();
+  if (!student || !record) return;
+  openModal(
+    "Learning Level Details",
+    `<dl class="detail-list">
+      <div><dt>Student</dt><dd>${escapeHTML(student.name)} (${escapeHTML(student.uid)})</dd></div>
+      <div><dt>Academic Year</dt><dd>${escapeHTML(record.year)}</dd></div>
+      <div><dt>Subject</dt><dd>${escapeHTML(record.subject)}</dd></div>
+      <div><dt>Starting Level</dt><dd>${levelPill(record.start)}</dd></div>
+      <div><dt>Ending Level</dt><dd>${levelPill(record.end)}</dd></div>
+      <div><dt>Record ID</dt><dd><code>${escapeHTML(record.id)}</code></dd></div>
+    </dl>
+    <div class="modal-actions">
+      <button type="button" class="row-action row-action-edit" data-modal-switch="edit-level" data-id="${escapeHTML(record.id)}">Edit</button>
+      <button type="button" class="row-action row-action-delete" data-modal-switch="delete-level" data-id="${escapeHTML(record.id)}">Delete</button>
+      <button type="button" class="secondary-button" data-modal-cancel>Close</button>
+    </div>`,
+    { entity: "level", mode: "view", id: record.id }
+  );
+}
+
+function openAssessmentForm(mode, existing = null) {
+  const student = currentStudent();
+  if (!student) return;
+  const year = existing ? existing.year : (profileState.year || ACADEMIC_YEARS[ACADEMIC_YEARS.length - 1]);
+  const subject = existing ? existing.subject : SUBJECT_ORDER[0];
+  const test = existing ? existing.test : nextTestNumber(student.uid, year, subject);
+  const level = existing ? existing.level : LEVEL_OPTIONS[0];
+  const remarks = existing ? existing.remarks : "";
+  openModal(
+    mode === "edit" ? "Edit Periodic Assessment" : "Add Periodic Assessment",
+    `<form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(student.uid)}).</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-row">
+        ${yearSelectHTML(year)}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldSubject">Subject</label>
+          <select id="fieldSubject" name="subject" required>${subjectOptionsHTML(subject)}</select>
+        </div>
+        <div class="form-group">
+          <label for="fieldTest">Test Number (1–99)</label>
+          <input id="fieldTest" name="test" type="number" min="1" max="99" step="1" required value="${escapeHTML(test)}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="fieldLevel">Recorded Level</label>
+        <select id="fieldLevel" name="level" required>${levelOptionsHTML(level)}</select>
+      </div>
+      <div class="form-group">
+        <label for="fieldRemarks">Educator Remarks (optional)</label>
+        <textarea id="fieldRemarks" name="remarks" maxlength="1000" placeholder="Enter assessment remarks...">${escapeHTML(remarks)}</textarea>
+      </div>
+      <p class="form-hint">Level A, B and C are illustrative placeholders, not an official SparkL grading scale.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+        <button type="submit" class="primary-button">${mode === "edit" ? "Save Changes" : "Add Assessment"}</button>
+      </div>
+    </form>`,
+    { entity: "assessment", mode, id: existing ? existing.id : null }
+  );
+}
+
+function openAssessmentView(record) {
+  const student = currentStudent();
+  if (!student || !record) return;
+  openModal(
+    "Periodic Assessment Details",
+    `<dl class="detail-list">
+      <div><dt>Student</dt><dd>${escapeHTML(student.name)} (${escapeHTML(student.uid)})</dd></div>
+      <div><dt>Academic Year</dt><dd>${escapeHTML(record.year)}</dd></div>
+      <div><dt>Subject</dt><dd>${escapeHTML(record.subject)}</dd></div>
+      <div><dt>Test Number</dt><dd>Test ${escapeHTML(record.test)}</dd></div>
+      <div><dt>Recorded Level</dt><dd>${levelPill(record.level)}</dd></div>
+      <div><dt>Educator Remarks</dt><dd>${valueOrNA(record.remarks)}</dd></div>
+      <div><dt>Record ID</dt><dd><code>${escapeHTML(record.id)}</code></dd></div>
+    </dl>
+    <div class="modal-actions">
+      <button type="button" class="row-action row-action-edit" data-modal-switch="edit-assessment" data-id="${escapeHTML(record.id)}">Edit</button>
+      <button type="button" class="row-action row-action-delete" data-modal-switch="delete-assessment" data-id="${escapeHTML(record.id)}">Delete</button>
+      <button type="button" class="secondary-button" data-modal-cancel>Close</button>
+    </div>`,
+    { entity: "assessment", mode: "view", id: record.id }
+  );
+}
+
+function openObservationForm(mode, existing = null) {
+  const student = currentStudent();
+  if (!student) return;
+  const category = existing ? existing.category : OBSERVATION_CATEGORIES[0];
+  const cardTitle = existing ? existing.cardTitle : OBSERVATION_TARGETS[category].targets[0];
+  const date = existing ? existing.date : todayISO();
+  const text = existing ? existing.text : "";
+  const info = OBSERVATION_TARGETS[category];
+  openModal(
+    mode === "edit" ? "Edit Educator Observation" : "Add Observation",
+    `<form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(student.uid)}). Observations appear directly inside their matching Feedback category card.</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldObsCategory">Category</label>
+          <select id="fieldObsCategory" name="category" required>${categoryOptionsHTML(category)}</select>
+        </div>
+        ${observationSubjectControlHTML(category, cardTitle)}
+      </div>
+      <p id="obsTargetHint" class="form-hint">${info.isSubject ? `Valid subjects for ${escapeHTML(category)}: ${escapeHTML(info.targets.join(", "))}.` : `Will be added inside the ${escapeHTML(category)} card.`}</p>
+      <div class="form-group">
+        <label for="fieldDate">Observation Date</label>
+        <input id="fieldDate" name="date" type="date" required value="${escapeHTML(date)}">
+      </div>
+      <div class="form-group">
+        <label for="fieldText">Observation</label>
+        <textarea id="fieldText" name="text" required maxlength="2000" placeholder="Write educator observation...">${escapeHTML(text)}</textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+        <button type="submit" class="primary-button">${mode === "edit" ? "Save Changes" : "Add Observation"}</button>
+      </div>
+    </form>`,
+    { entity: "observation", mode, id: existing ? existing.id : null }
+  );
+}
+
+function openAttendanceForm(mode, existing = null) {
+  const student = currentStudent();
+  if (!student) return;
+  const date = existing ? existing.date : todayISO();
+  const status = existing ? existing.status : "Present";
+  openModal(
+    mode === "edit" ? "Edit Attendance Record" : "Add Attendance Record",
+    `<form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(student.uid)}). Academic year is determined automatically using June to May.</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldDate">Attendance Date</label>
+          <input id="fieldDate" name="date" type="date" required value="${escapeHTML(date)}">
+        </div>
+        <div class="form-group">
+          <label for="fieldStatus">Attendance Status</label>
+          <select id="fieldStatus" name="status" required>
+            <option value="Present"${status === "Present" ? " selected" : ""}>Present</option>
+            <option value="Absent"${status === "Absent" ? " selected" : ""}>Absent</option>
+          </select>
+        </div>
+      </div>
+      <p class="form-hint">Monthly and yearly totals recalculate automatically using (Sessions Attended / Sessions Conducted) × 100.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+        <button type="submit" class="primary-button">${mode === "edit" ? "Save Changes" : "Add Attendance Record"}</button>
+      </div>
+    </form>`,
+    { entity: "attendance", mode, id: existing ? existing.id : null }
+  );
+}
+
+function openJourneyForm(mode, existing = null) {
+  const student = currentStudent();
+  if (!student) return;
+  const mediaType = existing ? existing.mediaType : "photo";
+  const date = existing ? existing.date : todayISO();
+  const year = existing ? existing.year : (profileState.year || academicYearFromDate(date));
+  const caption = existing ? existing.caption : "";
+  const currentFileHTML = existing
+    ? `<div class="file-current-box">Current ${escapeHTML(existing.mediaType)}: <strong>${escapeHTML(existing.fileName || "Uploaded file")}</strong>${existing.fileSize ? ` (${escapeHTML(formatFileSize(existing.fileSize))})` : ""}. Leave file empty to keep it.</div>`
+    : "";
+  openModal(
+    mode === "edit" ? "Edit Journey Entry" : "Add Journey Entry",
+    `<form class="crud-form" id="crudForm" novalidate>
+      <p class="form-hint">Student: <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(student.uid)}). Media stays locally in this browser via IndexedDB (no external uploads).</p>
+      <p id="crudFormError" class="form-error" role="alert" hidden></p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fieldMediaType">Media Type</label>
+          <select id="fieldMediaType" name="mediaType" required>
+            <option value="photo"${mediaType === "photo" ? " selected" : ""}>Photo</option>
+            <option value="video"${mediaType === "video" ? " selected" : ""}>Video</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fieldDate">Date</label>
+          <input id="fieldDate" name="date" type="date" required value="${escapeHTML(date)}">
+        </div>
+      </div>
+      <div class="form-row">
+        ${yearSelectHTML(year)}
+      </div>
+      <div class="form-group">
+        <label for="fieldMediaFile">${mode === "edit" ? "Replace Media File (optional)" : "Upload Photo or Video"}</label>
+        ${currentFileHTML}
+        <input id="fieldMediaFile" class="file-input" name="mediaFile" type="file" accept="${acceptAttrForMediaType(mediaType)}"${mode === "edit" ? "" : " required"}>
+        <p id="mediaFormatHint" class="form-hint">${mediaType === "video"
+          ? "Supported: MP4, WEBM, MOV (where browser playback is supported). Max size: 50 MB."
+          : "Supported: JPG, JPEG, PNG, WEBP. Max size: 10 MB."}</p>
+      </div>
+      <div class="form-group">
+        <label for="fieldCaption">Caption / Description</label>
+        <textarea id="fieldCaption" name="caption" required maxlength="1000" placeholder="Describe this learning milestone...">${escapeHTML(caption)}</textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+        <button type="submit" class="primary-button" id="crudSubmitBtn">${mode === "edit" ? "Save Changes" : "Add Journey Entry"}</button>
+      </div>
+    </form>`,
+    { entity: "journey", mode, id: existing ? existing.id : null }
+  );
+}
+
+function openJourneyView(record) {
+  const student = currentStudent();
+  if (!student || !record) return;
+  const isVideo = record.mediaType === "video";
+  openModal(
+    isVideo ? "Video Journey Entry" : "Photo Journey Entry",
+    `<div id="modalMediaSlot" class="journey-media" style="margin-bottom:14px">
+      <div class="journey-media-fallback">Loading ${isVideo ? "video" : "photo"}…</div>
+    </div>
+    <dl class="detail-list">
+      <div><dt>Student</dt><dd>${escapeHTML(student.name)} (${escapeHTML(student.uid)})</dd></div>
+      <div><dt>Date &amp; Academic Year</dt><dd>${escapeHTML(formatDate(record.date))} · <span class="year-badge">${escapeHTML(record.year)}</span></dd></div>
+      <div><dt>Caption</dt><dd>${escapeHTML(record.caption)}</dd></div>
+      ${record.fileName ? `<div><dt>File</dt><dd>${escapeHTML(record.fileName)}${record.fileSize ? ` (${escapeHTML(formatFileSize(record.fileSize))})` : ""}</dd></div>` : ""}
+      <div><dt>Record ID</dt><dd><code>${escapeHTML(record.id)}</code></dd></div>
+    </dl>
+    <div class="modal-actions">
+      <button type="button" class="row-action row-action-edit" data-modal-switch="edit-journey" data-id="${escapeHTML(record.id)}">Edit</button>
+      <button type="button" class="row-action row-action-delete" data-modal-switch="delete-journey" data-id="${escapeHTML(record.id)}">Delete</button>
+      <button type="button" class="secondary-button" data-modal-cancel>Close</button>
+    </div>`,
+    { entity: "journey", mode: "view", id: record.id },
+    true
+  );
+  getMediaBlob(record.id).then(blob => {
+    if (!modalState || modalState.entity !== "journey" || modalState.mode !== "view" || modalState.id !== record.id) return;
+    const slot = crudModalBody.querySelector("#modalMediaSlot");
+    if (!slot) return;
+    if (!blob) {
+      slot.innerHTML = `<div class="journey-media-fallback">Media file not found in browser storage.</div>`;
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    modalState.previewUrl = url;
+    if (isVideo) {
+      slot.outerHTML = `<video class="modal-media" src="${escapeHTML(url)}" controls preload="metadata" aria-label="${escapeHTML(record.caption)}"></video>`;
+    } else {
+      slot.outerHTML = `<img class="modal-img" src="${escapeHTML(url)}" alt="${escapeHTML(record.caption)}">`;
+    }
+  }).catch(() => {
+    const slot = crudModalBody.querySelector("#modalMediaSlot");
+    if (slot) slot.innerHTML = `<div class="journey-media-fallback">Could not load stored media from browser storage.</div>`;
+  });
+}
+
+function openDeleteConfirm(entity, record) {
+  const student = currentStudent();
+  if (!student || !record) return;
+  let title = "Confirm Deletion";
+  let summary = "";
+  if (entity === "level") {
+    title = "Delete Learning Level";
+    summary = `<strong>${escapeHTML(record.subject)}</strong> learning level for <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(record.year)}: ${escapeHTML(record.start)} → ${escapeHTML(record.end)}).`;
+  } else if (entity === "assessment") {
+    title = "Delete Periodic Assessment";
+    summary = `<strong>${escapeHTML(record.subject)} — Test ${escapeHTML(record.test)}</strong> for <strong>${escapeHTML(student.name)}</strong> (${escapeHTML(record.year)}, ${escapeHTML(record.level)}).`;
+  } else if (entity === "observation") {
+    title = "Delete Observation";
+    const preview = record.text.length > 140 ? `${record.text.slice(0, 140)}…` : record.text;
+    const cardNote = record.cardTitle !== record.category ? `${record.cardTitle} · ${record.category}` : record.category;
+    summary = `<strong>${escapeHTML(cardNote)}</strong> observation dated <strong>${escapeHTML(formatDate(record.date))}</strong> for <strong>${escapeHTML(student.name)}</strong>:<br>${escapeHTML(preview)}`;
+  } else if (entity === "attendance") {
+    title = "Delete Attendance Record";
+    summary = `Attendance entry on <strong>${escapeHTML(formatDate(record.date))}</strong> (<strong>${escapeHTML(record.status)}</strong>) for <strong>${escapeHTML(student.name)}</strong>. Monthly and yearly totals will recalculate immediately.`;
+  } else if (entity === "journey") {
+    title = "Delete Journey Entry";
+    const preview = record.caption.length > 140 ? `${record.caption.slice(0, 140)}…` : record.caption;
+    summary = `<strong>${record.mediaType === "video" ? "Video" : "Photo"}</strong> entry dated <strong>${escapeHTML(formatDate(record.date))}</strong> (${escapeHTML(record.year)}) for <strong>${escapeHTML(student.name)}</strong>:<br>${escapeHTML(preview)}`;
+  }
+  openModal(
+    title,
+    `<div class="form-summary-box">${summary}</div>
+    <p class="form-hint" style="margin-top:12px">This will permanently remove this record from browser storage.</p>
+    <div class="modal-actions">
+      <button type="button" class="secondary-button" data-modal-cancel>Cancel</button>
+      <button type="button" class="danger-button" data-confirm-delete>Delete Record</button>
+    </div>`,
+    { entity, mode: "delete", id: record.id }
+  );
+}
+
+function findStudentRecord(entity, id) {
+  const uid = profileState.uid;
+  if (!uid || !id) return null;
+  if (entity === "level") return appData.learningLevels.find(r => r.id === id && r.uid === uid) || null;
+  if (entity === "assessment") return appData.assessments.find(r => r.id === id && r.uid === uid) || null;
+  if (entity === "observation") return appData.observations.find(r => r.id === id && r.uid === uid) || null;
+  if (entity === "attendance") return appData.attendance.find(r => r.id === id && r.uid === uid) || null;
+  if (entity === "journey") return appData.journeyEntries.find(r => r.id === id && r.uid === uid) || null;
+  return null;
+}
+
+function handleAction(action, id) {
+  if (!action) return;
+  if (action === "add-level") return openLevelForm("add");
+  if (action === "add-assessment") return openAssessmentForm("add");
+  if (action === "add-observation") return openObservationForm("add");
+  if (action === "add-attendance") return openAttendanceForm("add");
+  if (action === "add-journey") return openJourneyForm("add");
+  const match = /^(view|edit|delete)-(level|assessment|observation|attendance|journey)$/.exec(action);
+  if (!match) return;
+  const [, verb, entity] = match;
+  const record = findStudentRecord(entity, id);
+  if (!record) {
+    showToast("Record not found for this student.", true);
+    return;
+  }
+  if (verb === "view") {
+    if (entity === "level") return openLevelView(record);
+    if (entity === "assessment") return openAssessmentView(record);
+    if (entity === "journey") return openJourneyView(record);
+  } else if (verb === "edit") {
+    if (entity === "level") return openLevelForm("edit", record);
+    if (entity === "assessment") return openAssessmentForm("edit", record);
+    if (entity === "observation") return openObservationForm("edit", record);
+    if (entity === "attendance") return openAttendanceForm("edit", record);
+    if (entity === "journey") return openJourneyForm("edit", record);
+  } else if (verb === "delete") {
+    return openDeleteConfirm(entity, record);
+  }
+}
+
+function handleModalSubmit(form) {
+  if (!modalState || isSavingModal) return;
+  const uid = profileState.uid;
+  if (!uid) return;
+  const { entity, mode, id } = modalState;
+
+  if (entity === "level") {
+    const year = readYearFromForm(form);
+    const subject = form.elements.subject.value;
+    const start = form.elements.start.value;
+    const end = form.elements.end.value;
+    if (!isValidAcademicYear(year)) return showFormError("Enter a valid consecutive academic year (for example, 2026-27 or 2027-28).");
+    if (!SUBJECT_ORDER.includes(subject)) return showFormError("Select a valid subject: Kannada, English, or Mathematics.");
+    if (!LEVEL_OPTIONS.includes(start) || !LEVEL_OPTIONS.includes(end)) return showFormError("Select valid starting and ending levels (Level A, B, or C).");
+    const duplicate = appData.learningLevels.find(r =>
+      r.uid === uid && r.year === year && r.subject === subject && (mode !== "edit" || r.id !== id)
+    );
+    if (duplicate) return showFormError(`${subject} already has a learning level record for ${year}. Edit the existing entry instead.`);
+    if (mode === "edit") {
+      const target = findStudentRecord("level", id);
+      if (!target) return showFormError("Could not find the record to update.");
+      target.year = year;
+      target.subject = subject;
+      target.start = start;
+      target.end = end;
+    } else {
+      appData.learningLevels.push({ id: generateId("lvl"), uid, year, subject, start, end });
+    }
+    if (!saveAppData()) return;
+    profileState.year = year;
+    closeModal();
+    renderProfile();
+    showToast(mode === "edit" ? "Learning level updated." : "Learning level added.");
+    return;
+  }
+
+  if (entity === "assessment") {
+    const year = readYearFromForm(form);
+    const subject = form.elements.subject.value;
+    const rawTest = form.elements.test.value.trim();
+    const test = Number(rawTest);
+    const level = form.elements.level.value;
+    const remarks = form.elements.remarks.value.trim();
+    if (!isValidAcademicYear(year)) return showFormError("Enter a valid consecutive academic year (for example, 2026-27 or 2027-28).");
+    if (!SUBJECT_ORDER.includes(subject)) return showFormError("Select a valid subject: Kannada, English, or Mathematics.");
+    if (!rawTest || !Number.isInteger(test) || test < 1 || test > 99) return showFormError("Enter a whole test number between 1 and 99.");
+    if (!LEVEL_OPTIONS.includes(level)) return showFormError("Select a valid recorded level (Level A, B, or C).");
+    if (remarks.length > 1000) return showFormError("Educator remarks must be 1000 characters or fewer.");
+    const duplicate = appData.assessments.find(r =>
+      r.uid === uid && r.year === year && r.subject === subject && r.test === test && (mode !== "edit" || r.id !== id)
+    );
+    if (duplicate) return showFormError(`${subject} Test ${test} already exists for ${year}. Choose another test number or edit the existing entry.`);
+    if (mode === "edit") {
+      const target = findStudentRecord("assessment", id);
+      if (!target) return showFormError("Could not find the record to update.");
+      target.year = year;
+      target.subject = subject;
+      target.test = test;
+      target.level = level;
+      target.remarks = remarks;
+    } else {
+      appData.assessments.push({ id: generateId("asm"), uid, year, subject, test, level, remarks });
+    }
+    if (!saveAppData()) return;
+    profileState.year = year;
+    closeModal();
+    renderProfile();
+    showToast(mode === "edit" ? "Assessment updated." : "Assessment added.");
+    return;
+  }
+
+  if (entity === "observation") {
+    const category = form.elements.category.value;
+    const info = OBSERVATION_TARGETS[category];
+    if (!info) return showFormError("Select a valid feedback category.");
+    const cardTitle = info.isSubject ? (form.elements.subject ? form.elements.subject.value : "") : info.targets[0];
+    if (!isValidObservationTarget(category, cardTitle)) {
+      return showFormError(`Invalid subject combination for ${category}. Allowed: ${info.targets.join(", ")}.`);
+    }
+    const date = form.elements.date.value.trim();
+    const text = form.elements.text.value.trim();
+    if (!isValidISODate(date)) return showFormError("Select a valid observation date.");
+    if (!text) return showFormError("Observation text cannot be empty.");
+    if (text.length > 2000) return showFormError("Observation text must be 2000 characters or fewer.");
+    if (mode === "edit") {
+      const target = findStudentRecord("observation", id);
+      if (!target) return showFormError("Could not find the observation to update.");
+      target.category = category;
+      target.cardTitle = cardTitle;
+      target.date = date;
+      target.text = text;
+    } else {
+      appData.observations.push({ id: generateId("obs"), uid, cardTitle, category, date, text });
+    }
+    if (!saveAppData()) return;
+    closeModal();
+    renderProfile();
+    const dest = cardTitle === category ? category : `${cardTitle} → ${category}`;
+    showToast(mode === "edit" ? `Observation updated in ${dest}.` : `Observation added to ${dest}.`);
+    return;
+  }
+
+  if (entity === "attendance") {
+    const date = form.elements.date.value.trim();
+    const status = form.elements.status.value;
+    if (!isValidISODate(date)) return showFormError("Select a valid calendar date.");
+    if (status !== "Present" && status !== "Absent") return showFormError("Select Present or Absent.");
+    const duplicate = appData.attendance.find(r =>
+      r.uid === uid && r.date === date && (mode !== "edit" || r.id !== id)
+    );
+    if (duplicate) return showFormError(`An attendance record already exists for ${formatDate(date)}. Edit the existing entry instead.`);
+    if (mode === "edit") {
+      const target = findStudentRecord("attendance", id);
+      if (!target) return showFormError("Could not find the attendance record to update.");
+      target.date = date;
+      target.status = status;
+    } else {
+      appData.attendance.push({ id: generateId("att"), uid, date, status });
+    }
+    if (!saveAppData()) return;
+    const targetYear = academicYearFromDate(date);
+    const targetMonth = MONTH_ORDER[Number(date.slice(5, 7)) - 1];
+    profileState.year = targetYear;
+    profileState.month = targetMonth;
+    closeModal();
+    renderProfile();
+    showToast(mode === "edit" ? "Attendance updated and totals recalculated." : "Attendance record added and totals recalculated.");
+    return;
+  }
+
+  if (entity === "journey") {
+    const mediaType = form.elements.mediaType.value;
+    const date = form.elements.date.value.trim();
+    const year = readYearFromForm(form);
+    const caption = form.elements.caption.value.trim();
+    const fileInput = form.elements.mediaFile;
+    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+    if (mediaType !== "photo" && mediaType !== "video") return showFormError("Select Photo or Video.");
+    if (!isValidISODate(date)) return showFormError("Select a valid date for this journey entry.");
+    if (!isValidAcademicYear(year)) return showFormError("Enter a valid consecutive academic year (for example, 2026-27 or 2027-28).");
+    if (!caption) return showFormError("Caption / Description cannot be empty.");
+    if (caption.length > 1000) return showFormError("Caption must be 1000 characters or fewer.");
+
+    const existing = mode === "edit" ? findStudentRecord("journey", id) : null;
+    if (mode === "edit" && !existing) return showFormError("Could not find the journey entry to update.");
+    if (mode === "add" && !file) return showFormError("Please upload a photo or video file.");
+    if (mode === "edit" && !file && existing.mediaType !== mediaType) {
+      return showFormError("Upload a replacement file when changing media type between Photo and Video.");
+    }
+    if (file) {
+      const fileError = validateMediaFile(mediaType, file);
+      if (fileError) return showFormError(fileError);
+    }
+
+    const submitBtn = crudModalBody.querySelector("#crudSubmitBtn");
+    const finalizeSave = (entryId, metaPatch, storedNewBlob) => {
+      if (mode === "edit") {
+        Object.assign(existing, metaPatch);
+      } else {
+        appData.journeyEntries.push({ id: entryId, uid, ...metaPatch });
+      }
+      if (!saveAppData()) {
+        if (storedNewBlob && mode === "add") {
+          deleteMediaBlob(entryId).catch(() => {});
+        }
+        isSavingModal = false;
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+      if (storedNewBlob) revokeObjectURL(entryId);
+      profileState.year = year;
+      closeModal();
+      renderProfile();
+      showToast(mode === "edit" ? "Journey entry updated." : "Journey entry added.");
+    };
+
+    if (!file) {
+      finalizeSave(existing.id, { date, year, caption }, false);
+      return;
+    }
+
+    if (!isIndexedDBAvailable()) {
+      return showFormError("IndexedDB is unavailable in this browser, so photos/videos cannot be persisted locally.");
+    }
+
+    const entryId = existing ? existing.id : generateId("jrn");
+    isSavingModal = true;
+    if (submitBtn) submitBtn.disabled = true;
+    putMediaBlob(entryId, file).then(() => {
+      finalizeSave(entryId, {
+        mediaType,
+        mimeType: file.type || (mediaType === "video" ? "video/mp4" : "image/jpeg"),
+        fileName: file.name,
+        fileSize: file.size,
+        date,
+        year,
+        caption
+      }, true);
+    }).catch(err => {
+      isSavingModal = false;
+      if (submitBtn) submitBtn.disabled = false;
+      showFormError(`Could not store media file in browser IndexedDB: ${err && err.message ? err.message : "storage unavailable or quota exceeded."}`);
+    });
+  }
+}
+
+function handleConfirmedDelete() {
+  if (!modalState || modalState.mode !== "delete") return;
+  const uid = profileState.uid;
+  const { entity, id } = modalState;
+  const record = findStudentRecord(entity, id);
+  if (!record) {
+    closeModal();
+    showToast("Record not found.", true);
+    return;
+  }
+  if (entity === "level") {
+    appData.learningLevels = appData.learningLevels.filter(r => !(r.id === id && r.uid === uid));
+  } else if (entity === "assessment") {
+    appData.assessments = appData.assessments.filter(r => !(r.id === id && r.uid === uid));
+  } else if (entity === "observation") {
+    appData.observations = appData.observations.filter(r => !(r.id === id && r.uid === uid));
+  } else if (entity === "attendance") {
+    appData.attendance = appData.attendance.filter(r => !(r.id === id && r.uid === uid));
+  } else if (entity === "journey") {
+    appData.journeyEntries = appData.journeyEntries.filter(r => !(r.id === id && r.uid === uid));
+    revokeObjectURL(id);
+    deleteMediaBlob(id).catch(() => {});
+  }
+  if (!saveAppData()) return;
+  closeModal();
+  renderProfile();
+  const labels = {
+    level: "Learning level",
+    assessment: "Assessment",
+    observation: "Observation",
+    attendance: "Attendance record",
+    journey: "Journey entry"
+  };
+  showToast(`${labels[entity] || "Record"} deleted.`);
+}
+
 /* ---- Events ---- */
 studentRows.addEventListener("click", event => {
   if (event.target.closest("a")) return; // the link's own hash change handles navigation
@@ -1156,16 +2580,92 @@ document.getElementById("sectionTabs").addEventListener("click", event => {
 document.getElementById("yearTabs").addEventListener("click", event => {
   const tab = event.target.closest("[data-year]");
   if (!tab) return;
+  profileState.month = null;
   profileState.year = tab.dataset.year;
   renderProfile();
 });
-document.getElementById("profilePanel").addEventListener("click", event => {
-  const button = event.target.closest("[data-goto]");
-  if (!button) return;
-  profileState.section = button.dataset.goto;
-  profileState.year = button.dataset.year;
-  renderProfile();
-  window.scrollTo(0, 0);
+
+const profilePanel = document.getElementById("profilePanel");
+profilePanel.addEventListener("click", event => {
+  const gotoBtn = event.target.closest("[data-goto]");
+  if (gotoBtn) {
+    profileState.section = gotoBtn.dataset.goto;
+    profileState.year = gotoBtn.dataset.year;
+    renderProfile();
+    window.scrollTo(0, 0);
+    return;
+  }
+  const openMonth = event.target.closest("[data-month]");
+  if (openMonth || event.target.closest("[data-month-back]")) {
+    const previous = profileState.month;
+    profileState.month = openMonth ? openMonth.dataset.month : null;
+    renderProfile();
+    const target = document.querySelector(openMonth ? ".month-title" : `[data-month="${previous}"]`);
+    if (target) target.focus();
+    return;
+  }
+  const actionBtn = event.target.closest("[data-action]");
+  if (actionBtn) {
+    handleAction(actionBtn.dataset.action, actionBtn.dataset.id);
+  }
+});
+
+crudModalClose.addEventListener("click", closeModal);
+crudModal.addEventListener("click", event => {
+  if (event.target === crudModal) closeModal();
+});
+crudModalBody.addEventListener("click", event => {
+  if (event.target.closest("[data-modal-cancel]")) {
+    closeModal();
+    return;
+  }
+  if (event.target.closest("[data-confirm-delete]")) {
+    handleConfirmedDelete();
+    return;
+  }
+  const switchBtn = event.target.closest("[data-modal-switch]");
+  if (switchBtn) {
+    handleAction(switchBtn.dataset.modalSwitch, switchBtn.dataset.id);
+  }
+});
+crudModalBody.addEventListener("change", event => {
+  if (event.target.id === "fieldYear") {
+    const customGroup = crudModalBody.querySelector("#customYearGroup");
+    const customInput = crudModalBody.querySelector("#fieldCustomYear");
+    const showCustom = event.target.value === "__custom__";
+    if (customGroup) customGroup.hidden = !showCustom;
+    if (customInput) {
+      customInput.required = showCustom;
+      if (showCustom) customInput.focus();
+    }
+    return;
+  }
+  if (event.target.id === "fieldObsCategory") {
+    updateObservationSubjectSelect(event.target.value);
+    return;
+  }
+  if (event.target.id === "fieldMediaType") {
+    const fileInput = crudModalBody.querySelector("#fieldMediaFile");
+    const hint = crudModalBody.querySelector("#mediaFormatHint");
+    const isVideo = event.target.value === "video";
+    if (fileInput) fileInput.accept = acceptAttrForMediaType(event.target.value);
+    if (hint) {
+      hint.textContent = isVideo
+        ? "Supported: MP4, WEBM, MOV (where browser playback is supported). Max size: 50 MB."
+        : "Supported: JPG, JPEG, PNG, WEBP. Max size: 10 MB.";
+    }
+  }
+});
+crudModalBody.addEventListener("submit", event => {
+  const form = event.target.closest("#crudForm");
+  if (!form) return;
+  event.preventDefault();
+  handleModalSubmit(form);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !crudModal.hidden) {
+    closeModal();
+  }
 });
 
 populateCentreFilter();
@@ -1179,17 +2679,3 @@ window.addEventListener("hashchange", route);
 // Initial render: directory with all ten records, or a profile if opened via link.
 filterStudents();
 route();
-
-/* ---- Month drill-down ---- */
-document.getElementById("profilePanel").addEventListener("click", event => {
-  const open = event.target.closest("[data-month]");
-  if (!open && !event.target.closest("[data-month-back]")) return;
-  const previous = profileState.month;
-  profileState.month = open ? open.dataset.month : null;
-  renderProfile();
-  const target = document.querySelector(open ? ".month-title" : `[data-month="${previous}"]`);
-  if (target) target.focus();
-});
-document.getElementById("yearTabs").addEventListener("click", () => {
-  if (profileState.month) { profileState.month = null; renderProfile(); }
-}, true);
