@@ -313,3 +313,13 @@ body.modal-open{overflow:hidden}
 .journey-history-card .journey-snapshot-links{margin-top:14px}
 .simulated-label{display:inline-flex;align-items:center;padding:5px 9px;border-radius:5px;background:#fff8d9;color:#88752e;font-size:10px;font-weight:700;letter-spacing:.45px}
 .journey-media-section{margin-top:4px}
+
+/* Final layout refinements: four feedback cards and student registration. */
+.feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.feedback-year-note{margin:0 0 16px;color:#718087;font-size:12px}
+.feedback-list dt{font-weight:700}
+.feedback-list dd small{display:block;margin-top:4px;color:#8a969b;font-size:10px}
+.directory-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.form-section-title{margin:8px 0 0;padding-top:12px;border-top:1px solid #eff2f3;font:700 13px 'Manrope',sans-serif;color:var(--ink)}
+.profile-meta{flex-wrap:wrap}
+@media(max-width:900px){.feedback-grid{grid-template-columns:1fr}}
