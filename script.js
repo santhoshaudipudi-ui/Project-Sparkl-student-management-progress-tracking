@@ -758,9 +758,25 @@ const NOT_AVAILABLE = "Not Available";
 const NO_YEAR_RECORDS = "No records available for this academic year";
 const SUBJECT_ORDER = ["Kannada", "English", "Mathematics"];
 const LEVEL_OPTIONS = ["Level A", "Level B", "Level C"];
-const OBSERVATION_CATEGORIES = [...new Set(FEEDBACK_LAYOUT.flatMap(part =>
-  part.cards.flatMap(card => Object.keys(card.categories))
-))];
+// Keep this list independent of FEEDBACK_LAYOUT because it is declared before the card layout.
+const OBSERVATION_CATEGORIES = [
+  "Sitting Tolerance",
+  "Ability to Focus in Class",
+  "Working Memory",
+  "Short-term Memory",
+  "Long-term Memory",
+  "Hygiene",
+  "Behaviour",
+  "Vocabulary",
+  "Comprehension",
+  "Ability to Make Sentences",
+  "Ability to Converse",
+  "Concrete Level Understanding",
+  "Semi-concrete Level Understanding",
+  "Abstract Level Understanding",
+  "Ability to Understand Concepts",
+  "Ability to Apply Concepts"
+];
 const STORAGE_KEY_V1 = "sparkl_student_portal_crud_v1";
 const STORAGE_KEY = "sparkl_student_portal_crud_v2";
 const MEDIA_DB_NAME = "sparkl_journey_media_v1";
