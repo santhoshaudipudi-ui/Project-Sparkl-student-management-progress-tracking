@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Project SparkL student and educator management portal.">
+  <title>Project SparkL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#f8f7f4">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/sparkl-logo.svg">
+  <link rel="apple-touch-icon" href="assets/sparkl-logo.svg">
+</head>
+<body>
+  <!-- Landing: Asymmetric Editorial Split-Screen -->
+  <main class="landing" id="homeView">
+    <section class="landing-left">
+      <div class="landing-brand">
+        <img src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+        <span>Project SparkL</span>
+      </div>
+      <div class="landing-copy">
+        <h1>Student progress,<br>kept clear.</h1>
+        <p class="landing-subtitle">Attendance, learning levels, assessments, educator tracking, and feedback across Project SparkL centres.</p>
+      </div>
+      <nav class="portal-list" aria-label="Choose a portal">
+        <a class="portal-row portal-row-active" href="#/students">
+          <div class="portal-row-main">
+            <span class="portal-row-title"><span class="status-dot dot-green"></span> Student Portal</span>
+            <span class="portal-row-desc">Educator login · Directory, profiles, attendance, feedback, journey &amp; history</span>
+          </div>
+          <span class="portal-row-action portal-row-action-outline">Sign in <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="portal-row portal-row-active" href="#/educator">
+          <div class="portal-row-main">
+            <span class="portal-row-title"><span class="status-dot dot-blue"></span> Educator Portal</span>
+            <span class="portal-row-desc">Head-only login · Attendance, proficiency, targets &amp; transfers</span>
+          </div>
+          <span class="portal-row-action portal-row-action-outline">Sign in <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="portal-row" href="#/donor">
+          <div class="portal-row-main">
+            <span class="portal-row-title"><span class="status-dot dot-muted"></span> Donor Portal</span>
+            <span class="portal-row-desc">Requirements awaited from Project SparkL</span>
+          </div>
+          <span class="portal-row-tag">Pending</span>
+        </a>
+      </nav>
+      <footer class="landing-footer">Project SparkL </footer>
+    </section>
+
+    <aside class="landing-art" aria-hidden="true">
+      <div class="hanging-logo-wrap">
+        <span class="hanging-thread"></span>
+        <img class="landing-logo" src="assets/sparkl-logo.svg" alt="" width="1634" height="1384">
+      </div>
+    </aside>
+  </main>
+
+  <!-- Placeholder Portal Status (Donor) -->
+  <main class="placeholder-page" id="placeholderView" hidden>
+    <div class="placeholder-card">
+      <img class="placeholder-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+      <h1 id="placeholderTitle" tabindex="-1"></h1>
+      <p class="placeholder-message" role="status">Requirements awaited from Project SparkL. Implementation is pending.</p>
+      <a class="secondary-button" href="#/">← Back to Home</a>
+    </div>
+  </main>
+
+  <!-- Educator Portal: Head-only Login Gate -->
+  <!-- Educator Portal: Head-only Login Gate -->
+  <main class="placeholder-page login-page" id="eduLoginView" hidden aria-label="Educator portal login">
+    <div class="login-bg-art" aria-hidden="true">
+      <img class="login-bg-watermark" src="assets/sparkl-logo.svg" alt="" width="1634" height="1384">
+      <span class="login-sparkle sp-1"></span>
+      <span class="login-sparkle sp-2"></span>
+      <span class="login-sparkle sp-3"></span>
+      <span class="login-sparkle sp-4"></span>
+      <span class="login-sparkle sp-5"></span>
+    </div>
+    <div class="login-card">
+    
+      <div class="login-head">
+        <img class="login-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+        <span class="login-badge">Head-only Access</span>
+      </div>
+      <h1>Educator Portal</h1>
+      <p class="login-subtitle">Sign in as NGO Head to manage educator records, evaluations, and student transfer requests.</p>
+      <p class="login-offline-note js-offline-login-note" role="status" hidden></p>
+      <p id="eduLoginError" class="form-error" role="alert" hidden></p>
+      <form id="eduLoginForm" class="crud-form" novalidate>
+        <div class="form-group">
+          <label for="eduLoginEmail">Email</label>
+          <input id="eduLoginEmail" name="email" type="email" autocomplete="username" placeholder="abc@sparkl.org" required>
+        </div>
+        <div class="form-group">
+          <label for="eduLoginPassword">Password</label>
+          <input id="eduLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="primary-button login-submit">Sign in to Educator Portal</button>
+      </form>
+      
+      <div class="login-footer-row">
+        
+        <button type="button" class="text-link-btn" id="eduForgotPasswordBtn">Forgot password?</button>
+      
+        <a class="text-back" href="#/" style="margin-bottom:0">← Back to Home</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Student Portal: Educator Login Gate -->
+  <!-- Student Portal: Educator Login Gate -->
+  <main class="placeholder-page login-page" id="studentLoginView" hidden aria-label="Student portal educator login">
+    <div class="login-bg-art" aria-hidden="true">
+      <img class="login-bg-watermark" src="assets/sparkl-logo.svg" alt="" width="1634" height="1384">
+      <span class="login-sparkle sp-1"></span>
+      <span class="login-sparkle sp-2"></span>
+      <span class="login-sparkle sp-3"></span>
+      <span class="login-sparkle sp-4"></span>
+      <span class="login-sparkle sp-5"></span>
+    </div>
+    <div class="login-card">
+    
+      <div class="login-head">
+        <img class="login-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+        <span class="login-badge login-badge-student">Educator Access</span>
+      </div>
+      <h1>Student Portal</h1>
+      <p class="login-subtitle">Sign in with your educator email to access student records and the full change history.</p>
+      <p class="login-offline-note js-offline-login-note" role="status" hidden></p>
+      <p id="studentLoginError" class="form-error" role="alert" hidden></p>
+      <form id="studentLoginForm" class="crud-form" novalidate>
+        <div class="form-group">
+          <label for="studentLoginEmail">Educator Email</label>
+          <input id="studentLoginEmail" name="email" type="email" autocomplete="username" placeholder="abc@sparkl.org" required>
+        </div>
+        <div class="form-group">
+          <label for="studentLoginPassword">Password</label>
+          <input id="studentLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="primary-button login-submit">Sign in to Student Portal</button>
+      </form>
+      
+      <div class="login-footer-row">
+        <button type="button" class="text-link-btn" id="studentForgotPasswordBtn">Forgot password?</button>
+        <a class="text-back" href="#/" style="margin-bottom:0">← Back to Home</a>
+      </div>
+    </div>
+  </main>
+  <!-- Password Reset View (from email recovery link) -->
+  <main class="placeholder-page login-page" id="resetPasswordView" hidden aria-label="Set new password">
+    <div class="login-bg-art" aria-hidden="true">
+      <img class="login-bg-watermark" src="assets/sparkl-logo.svg" alt="" width="1634" height="1384">
+      <span class="login-sparkle sp-1"></span>
+      <span class="login-sparkle sp-2"></span>
+      <span class="login-sparkle sp-3"></span>
+    </div>
+    <div class="login-card">
+      <div class="login-head">
+        <img class="login-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+        <span class="login-badge">Account Security</span>
+      </div>
+      <h1>Set New Password</h1>
+      <p class="login-subtitle">Choose a new password (at least 8 characters) for your Project SparkL account.</p>
+      <p id="resetPasswordError" class="form-error" role="alert" hidden></p>
+      <form id="resetPasswordForm" class="crud-form" novalidate>
+        <div class="form-group">
+          <label for="resetNewPassword">New Password</label>
+          <input id="resetNewPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required>
+        </div>
+        <div class="form-group">
+          <label for="resetConfirmPassword">Confirm New Password</label>
+          <input id="resetConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Re-enter password" required>
+        </div>
+        <button type="submit" class="primary-button login-submit">Save New Password</button>
+      </form>
+      <div class="login-footer-row">
+        <a class="text-back" href="#/" style="margin-bottom:0">← Back to Home</a>
+      </div>
+    </div>
+  </main>
+  <!-- Student Portal Shell -->
+  <div class="app-shell" hidden>
+    <header class="topbar topbar-upgraded">
+      <div class="topbar-accent-line" aria-hidden="true"></div>
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a class="topnav-brand" href="#/" aria-label="Project SparkL home">
+            <img class="header-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+            <span class="brand-text">Project SparkL</span>
+          </a>
+          <span class="portal-pill portal-pill-student">Student Portal</span>
+        </div>
+
+        <nav class="topnav-segmented" aria-label="Main navigation">
+          <a class="topnav-seg-item" href="#/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+            <span>Home</span>
+          </a>
+          <a class="topnav-seg-item active" id="navStudentDir" href="#/students" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg>
+            <span>Directory</span>
+          </a>
+          <a class="topnav-seg-item" id="navStudentHistory" href="#/student-history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <span>History</span>
+          </a>
+        </nav>
+
+        <div class="topbar-right">
+          <span class="net-pill js-net-status is-online" role="status" aria-live="polite">
+            <span class="net-dot" aria-hidden="true"></span>
+            <span class="js-net-text">Online</span>
+          </span>
+
+          <div class="profile-menu-wrap">
+            <button type="button" class="profile-pill-btn" id="studentProfileTrigger" aria-haspopup="menu" aria-expanded="false" aria-controls="studentProfileMenu">
+              <span class="user-chip" id="studentPortalChip" aria-hidden="true">SP</span>
+              <span class="profile-pill-copy">
+                <strong id="studentPortalUserName">Student Portal</strong>
+                <small id="studentPortalUserRole">Educator</small>
+              </span>
+              <svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="profile-dropdown" id="studentProfileMenu" role="menu" hidden>
+              <div class="profile-dropdown-head">
+                <strong id="studentMenuName">Educator</strong>
+                <span class="profile-dropdown-meta" id="studentMenuEmail"></span>
+                <span class="profile-dropdown-meta" id="studentMenuCentre"></span>
+              </div>
+              <div class="profile-dropdown-divider"></div>
+              <a class="profile-dropdown-item" href="#/" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+                <span>Back to Home</span>
+              </a>
+              <div class="profile-dropdown-divider"></div>
+              <button type="button" class="profile-dropdown-item is-danger" id="studentLogoutButton" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <!-- Student Directory -->
+      <section class="page-content" id="directoryView">
+        <div class="page-heading-row">
+          <div class="heading-inline">
+            <h1>Student Directory</h1>
+            <span class="heading-count" id="studentCount" aria-live="polite">10</span>
+            <span class="sr-only" id="countCaption">Matching student records</span>
+          </div>
+          <button type="button" id="addStudentButton" class="primary-button">+ Add Student</button>
+        </div>
+
+        <div class="directory-toolbar">
+          <div class="search-control">
+            <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="searchInput" type="search" placeholder="Search name or UID..." autocomplete="off" aria-label="Search by student name or UID">
+            <span class="kbd-hint" aria-hidden="true">/</span>
+            <button id="clearSearch" class="clear-button" type="button" aria-label="Clear search" title="Clear search" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            </button>
+          </div>
+          <div class="filter-controls" aria-label="Filter student records">
+            <label class="filter-inline" for="centreFilter">
+              <span class="sr-only">Filter by centre</span>
+              <select id="centreFilter"><option value="">All Centres</option></select>
+            </label>
+            <button id="resetFilters" class="ghost-button" type="button" aria-label="Clear centre filter">Reset</button>
+          </div>
+          <span class="toolbar-meta" id="recordLabel">10 records</span>
+        </div>
+
+        <section class="table-card" aria-label="All students">
+          <div class="table-wrap" id="tableWrap">
+            <table class="directory-table">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">UID</th>
+                  <th scope="col">Centre</th>
+                  <th scope="col">Mother Tongue</th>
+                  <th scope="col">Grade</th>
+                </tr>
+              </thead>
+              <tbody id="studentRows"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyState" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8.5 10.8h4.6"/></svg>
+            </div>
+            <h3>No students found</h3>
+            <p>Try another name, UID, or centre filter.</p>
+            <button id="showAll" class="secondary-button" type="button">Show all students</button>
+          </div>
+
+          <div class="table-footer">
+            <span id="footerCount">Showing 10 matching of 10 students</span>
+            <span>Project SparkL · Cloud records</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- Student Profile -->
+      <section class="page-content" id="profileView" hidden aria-label="Student profile">
+        <button id="backToDirectory" class="text-back" type="button">← Student Directory</button>
+        <div class="profile-header" id="profileHeader"></div>
+
+        <div class="profile-nav-row">
+          <div class="tab-bar" id="sectionTabs" role="tablist" aria-label="Profile sections"></div>
+          <div class="year-bar" id="yearBar" hidden>
+            <span class="year-bar-label">Year</span>
+            <div class="year-tabs" id="yearTabs" role="group" aria-label="Select academic year"></div>
+          </div>
+        </div>
+
+        <div class="profile-layout">
+          <div id="profilePanel" class="profile-panel" aria-live="polite"></div>
+          <aside id="profileSnapshot" class="snapshot-rail" aria-label="Student snapshot"></aside>
+        </div>
+
+        <footer class="page-footer">Project SparkL . Student Portal </footer>
+      </section>
+      <!-- Student Portal Global Change History -->
+      <section class="page-content" id="studentHistoryView" hidden aria-label="Student portal change history">
+        <div class="page-heading-row">
+          <div>
+            <h1>Change History</h1>
+            <p class="page-subtitle">All recorded changes across the Student Portal in chronological order, visible to every educator.</p>
+          </div>
+          <span class="heading-count" id="studentHistoryCount" aria-live="polite">0 entries</span>
+        </div>
+
+        <div class="directory-toolbar">
+          <div class="search-control">
+            <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="studentHistorySearch" type="search" placeholder="Search student, UID, action, or educator..." autocomplete="off" aria-label="Search change history">
+            <button id="studentHistoryClear" class="clear-button" type="button" aria-label="Clear history search" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="studentHistoryPanel" aria-live="polite"></div>
+        <footer class="page-footer">Project SparkL · Student Portal audit log</footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Educator Portal Shell (Head-only) -->
+  <div class="app-shell" id="eduShell" hidden>
+    <header class="topbar topbar-upgraded">
+      <div class="topbar-accent-line" aria-hidden="true"></div>
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a class="topnav-brand" href="#/" aria-label="Project SparkL home">
+            <img class="header-logo" src="assets/sparkl-logo.svg" alt="Project SparkL logo" width="1634" height="1384">
+            <span class="brand-text">Project SparkL</span>
+          </a>
+          <span class="portal-pill portal-pill-edu">Head Admin</span>
+        </div>
+
+        <nav class="topnav-segmented" aria-label="Educator portal navigation">
+          <a class="topnav-seg-item" href="#/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+            <span>Home</span>
+          </a>
+          <a class="topnav-seg-item active" id="eduNavDir" href="#/educators">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg>
+            <span>Educators</span>
+          </a>
+          <a class="topnav-seg-item" id="eduNavTransfers" href="#/educator-transfers">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            <span>Transfers</span>
+            <span class="nav-count-badge" id="eduPendingBadge" hidden>0</span>
+          </a>
+        </nav>
+
+        <div class="topbar-right">
+          <span class="net-pill js-net-status is-online" role="status" aria-live="polite">
+            <span class="net-dot" aria-hidden="true"></span>
+            <span class="js-net-text">Online</span>
+          </span>
+
+          <div class="profile-menu-wrap">
+            <button type="button" class="profile-pill-btn" id="eduProfileTrigger" aria-haspopup="menu" aria-expanded="false" aria-controls="eduProfileMenu">
+              <span class="user-chip user-chip-edu" aria-hidden="true">NH</span>
+              <span class="profile-pill-copy">
+                <strong>NGO Head</strong>
+                <small>Admin Access</small>
+              </span>
+              <svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="profile-dropdown" id="eduProfileMenu" role="menu" hidden>
+              <div class="profile-dropdown-head">
+                <strong>NGO Head</strong>
+                <span class="profile-dropdown-meta">head@sparkl.org</span>
+                <span class="profile-dropdown-meta">All Centres</span>
+              </div>
+              <div class="profile-dropdown-divider"></div>
+              <a class="profile-dropdown-item" href="#/" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+                <span>Back to Home</span>
+              </a>
+              <div class="profile-dropdown-divider"></div>
+              <button type="button" class="profile-dropdown-item is-danger" id="eduLogoutButton" role="menuitem">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <!-- Educator Directory -->
+      <section class="page-content" id="eduDirectoryView">
+        <div class="page-heading-row">
+          <div class="heading-inline">
+            <h1>Educator Directory</h1>
+            <span class="heading-count" id="eduCount" aria-live="polite">6</span>
+          </div>
+          <button type="button" id="addEducatorButton" class="primary-button">+ Add Educator</button>
+        </div>
+
+        <div class="directory-toolbar">
+          <div class="search-control">
+            <svg class="search-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="eduSearchInput" type="search" placeholder="Search educator name or ID..." autocomplete="off" aria-label="Search educator by name or ID">
+            <span class="kbd-hint" aria-hidden="true">/</span>
+            <button id="eduClearSearch" class="clear-button" type="button" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            </button>
+          </div>
+          <div class="filter-controls" aria-label="Filter educators">
+            <label class="filter-inline" for="eduCentreFilter">
+              <span class="sr-only">Filter by centre</span>
+              <select id="eduCentreFilter"><option value="">All Centres</option></select>
+            </label>
+            <button id="eduResetFilters" class="ghost-button" type="button">Reset</button>
+          </div>
+          <span class="toolbar-meta" id="eduRecordLabel">6 educators</span>
+        </div>
+
+        <section class="table-card" aria-label="All educators">
+          <div class="table-wrap" id="eduTableWrap">
+            <table class="directory-table">
+              <thead>
+                <tr>
+                  <th scope="col">Educator</th>
+                  <th scope="col">ID</th>
+                  <th scope="col">Centre</th>
+                  <th scope="col">Date of Joining</th>
+                  <th scope="col" class="num">Yearly Attendance</th>
+                  <th scope="col">Targets</th>
+                </tr>
+              </thead>
+              <tbody id="eduRows"></tbody>
+            </table>
+          </div>
+
+          <div id="eduEmptyState" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8.5 10.8h4.6"/></svg>
+            </div>
+            <h3>No educators found</h3>
+            <p>Try another name, ID, or centre filter.</p>
+            <button id="eduShowAll" class="secondary-button" type="button">Show all educators</button>
+          </div>
+
+          <div class="table-footer">
+            <span id="eduFooterCount">Showing 6 of 6 educators</span>
+            <span>Simulated data · Stored locally</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- Individual Educator Profile -->
+      <section class="page-content" id="eduProfileView" hidden aria-label="Educator profile">
+        <button id="backToEducators" class="text-back" type="button">← Educator Directory</button>
+        <div class="profile-header" id="eduProfileHeader"></div>
+
+        <div class="profile-nav-row">
+          <div class="tab-bar" id="eduSectionTabs" role="tablist" aria-label="Educator sections"></div>
+          <div class="year-bar" id="eduYearBar" hidden>
+            <span class="year-bar-label">Year</span>
+            <div class="year-tabs" id="eduYearTabs" role="group" aria-label="Select academic year"></div>
+          </div>
+        </div>
+
+        <div class="profile-layout">
+          <div id="eduProfilePanel" class="profile-panel" aria-live="polite"></div>
+          <aside id="eduProfileSnapshot" class="snapshot-rail" aria-label="Educator snapshot"></aside>
+        </div>
+
+        <footer class="page-footer">Project SparkL · Educator Management · Simulated prototype data</footer>
+      </section>
+
+      <!-- Admin Transfer Requests Review -->
+      <section class="page-content" id="eduTransfersView" hidden aria-label="Transfer requests">
+        <div class="page-heading-row">
+          <div>
+            <h1>Transfer Requests</h1>
+            <p class="page-subtitle">Approve or reject student centre transfers submitted from the Student Portal.</p>
+          </div>
+        </div>
+        <div id="eduTransfersPanel"></div>
+        <footer class="page-footer">Project SparkL · Head-only review queue</footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Shared Modal -->
+  <div id="crudModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="crudModalTitle">
+      <div class="modal-header">
+        <h2 id="crudModalTitle" class="modal-title"></h2>
+        <button id="crudModalClose" class="modal-close" type="button" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+        </button>
+      </div>
+      <div id="crudModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="offline-sync.js"></script>
+  <script src="api.js"></script>
+  <script src="script.js"></script>
+  <script src="educator.js"></script>
+</body>
+</html>
